@@ -4,6 +4,7 @@ import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/presentation/auth_error_message.dart';
 import 'package:charitysync/features/auth/presentation/registration_screen.dart';
 import 'package:charitysync/features/donations/domain/donation_repository.dart';
+import 'package:charitysync/features/expenses/domain/expense_repository.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -14,12 +15,14 @@ class LoginScreen extends StatefulWidget {
     required this.authRepository,
     required this.projectRepository,
     required this.donationRepository,
+    required this.expenseRepository,
     super.key,
   });
 
   final AuthRepository authRepository;
   final ProjectRepository projectRepository;
   final DonationRepository donationRepository;
+  final ExpenseRepository expenseRepository;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -123,6 +126,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 widget.projectRepository,
                                             donationRepository:
                                                 widget.donationRepository,
+                                            expenseRepository:
+                                                widget.expenseRepository,
                                           ),
                                     ),
                                   );
@@ -407,6 +412,7 @@ class _LoginScreenState extends State<LoginScreen> {
             authRepository: widget.authRepository,
             projectRepository: widget.projectRepository,
             donationRepository: widget.donationRepository,
+            expenseRepository: widget.expenseRepository,
           ),
         ),
         (route) => false,

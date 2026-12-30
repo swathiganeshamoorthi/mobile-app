@@ -144,5 +144,61 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.status == 'pledged';
     }
+
+    match /expenses/{expenseId} {
+      allow read: if request.auth != null
+        && request.auth.token.admin == true;
+
+      allow create: if request.auth != null
+        && request.auth.token.admin == true
+        && request.resource.data.keys().hasOnly([
+          'projectId',
+          'projectTitle',
+          'amountCents',
+          'currency',
+          'expenseDate',
+          'vendor',
+          'description',
+          'createdBy',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'projectId',
+          'projectTitle',
+          'amountCents',
+          'currency',
+          'expenseDate',
+          'vendor',
+          'description',
+          'createdBy',
+          'createdAt'
+        ])
+        && request.resource.data.projectId is string
+        && request.resource.data.projectId.size() >= 1
+        && request.resource.data.projectId.size() <= 128
+        && request.resource.data.projectTitle is string
+        && request.resource.data.projectTitle.size() >= 1
+        && request.resource.data.projectTitle.size() <= 100
+        && request.resource.data.amountCents is int
+        && request.resource.data.amountCents > 0
+        && request.resource.data.amountCents <= 100000000000
+        && request.resource.data.currency == 'USD'
+        && request.resource.data.expenseDate is timestamp
+        && request.resource.data.expenseDate <= request.time
+        && request.resource.data.vendor is string
+        && request.resource.data.vendor.size() >= 1
+        && request.resource.data.vendor.size() <= 100
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 1
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && get(
+          /databases/$(database)/documents/projects/$(request.resource.data.projectId)
+        ).data.status == 'active'
+        && get(
+          /databases/$(database)/documents/projects/$(request.resource.data.projectId)
+        ).data.title == request.resource.data.projectTitle;
+    }
   }
 }

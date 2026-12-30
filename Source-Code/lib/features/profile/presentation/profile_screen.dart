@@ -2,6 +2,8 @@ import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:charitysync/features/auth/presentation/auth_error_message.dart';
+import 'package:charitysync/features/expenses/domain/expense_repository.dart';
+import 'package:charitysync/features/expenses/presentation/admin_expense_create_screen.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:charitysync/features/projects/presentation/admin_project_create_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -12,12 +14,14 @@ class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     required this.authRepository,
     required this.projectRepository,
+    required this.expenseRepository,
     required this.onSignedOut,
     super.key,
   });
 
   final AuthRepository authRepository;
   final ProjectRepository projectRepository;
+  final ExpenseRepository expenseRepository;
   final VoidCallback onSignedOut;
 
   @override
@@ -285,68 +289,100 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
         if (snapshot.data != true) return const SizedBox.shrink();
 
-        return Container(
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFDCE7F8)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppTheme.paleBlue,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.admin_panel_settings_rounded,
-                  color: AppTheme.primary,
-                ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(17),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFDCE7F8)),
               ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Administration',
-                      style: TextStyle(
-                        color: AppTheme.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: AppTheme.paleBlue,
+                      borderRadius: BorderRadius.circular(13),
                     ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Create a donation project',
-                      style: TextStyle(
-                        color: AppTheme.mutedInk,
-                        fontSize: 12,
-                      ),
+                    child: const Icon(
+                      Icons.admin_panel_settings_rounded,
+                      color: AppTheme.primary,
                     ),
-                  ],
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Administration',
+                          style: TextStyle(
+                            color: AppTheme.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Manage projects and expenses',
+                          style: TextStyle(
+                            color: AppTheme.mutedInk,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('admin-projects-open'),
+                    tooltip: 'Create a project',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AdminProjectCreateScreen(
+                            authRepository: widget.authRepository,
+                            projectRepository: widget.projectRepository,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    color: AppTheme.primary,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const ValueKey('admin-expenses-open'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AdminExpenseCreateScreen(
+                      authRepository: widget.authRepository,
+                      projectRepository: widget.projectRepository,
+                      expenseRepository: widget.expenseRepository,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('Record an expense'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.primary,
+                backgroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+                side: const BorderSide(color: Color(0xFFDCE7F8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
                 ),
+                textStyle: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              IconButton(
-                key: const ValueKey('admin-projects-open'),
-                tooltip: 'Create a project',
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AdminProjectCreateScreen(
-                        authRepository: widget.authRepository,
-                        projectRepository: widget.projectRepository,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.arrow_forward_rounded),
-                color: AppTheme.primary,
-              ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

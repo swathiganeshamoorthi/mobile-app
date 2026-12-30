@@ -6,6 +6,7 @@ import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
 import 'package:charitysync/features/donations/domain/donation_pledge.dart';
 import 'package:charitysync/features/donations/domain/donation_repository.dart';
+import 'package:charitysync/features/expenses/domain/expense_repository.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ void main() {
         authRepository: _FakeAuthRepository(),
         projectRepository: _FakeProjectRepository(),
         donationRepository: _FakeDonationRepository(),
+        expenseRepository: _FakeExpenseRepository(),
       ),
     );
 
@@ -308,6 +310,7 @@ void main() {
     expect(find.text('sam@example.org'), findsNWidgets(2));
     expect(find.text('202-555-0100'), findsOneWidget);
     expect(find.byKey(const ValueKey('admin-projects-open')), findsNothing);
+    expect(find.byKey(const ValueKey('admin-expenses-open')), findsNothing);
 
     await tester.ensureVisible(find.byKey(const ValueKey('profile-logout')));
     await tester.tap(find.byKey(const ValueKey('profile-logout')));
@@ -382,6 +385,87 @@ void main() {
     expect(find.text('Books for local readers'), findsOneWidget);
   });
 
+  testWidgets('administrators can record a project expense', (tester) async {
+    final authRepository = _FakeAuthRepository(isAdmin: true);
+    final projectRepository = _FakeProjectRepository();
+    addTearDown(projectRepository.dispose);
+    await projectRepository.createProject(
+      title: 'Community garden supplies',
+      organization: 'Neighbors Grow',
+      category: 'Community',
+      description: 'Tools and soil for a shared neighborhood garden.',
+      goal: 3000,
+      daysLeft: 30,
+    );
+    final expenseRepository = _FakeExpenseRepository();
+    await _openLogin(
+      tester,
+      repository: authRepository,
+      projectRepository: projectRepository,
+      expenseRepository: expenseRepository,
+    );
+    await _signIn(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-expenses-open')),
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-expenses-open')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Record an expense'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-expense-submit')),
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-expense-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter an expense amount'), findsOneWidget);
+    expect(find.text('Enter the vendor or recipient'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-expense-amount')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-expense-amount')),
+      '82.45',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-expense-vendor')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-expense-vendor')),
+      'Greenway Supplies',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-expense-description')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-expense-description')),
+      'Purchased soil and hand tools for the garden.',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-expense-submit')),
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-expense-submit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      expenseRepository.lastExpense?.project.title,
+      'Community garden supplies',
+    );
+    expect(expenseRepository.lastExpense?.amountCents, 8245);
+    expect(expenseRepository.lastExpense?.vendor, 'Greenway Supplies');
+    expect(
+      expenseRepository.lastExpense?.description,
+      'Purchased soil and hand tools for the garden.',
+    );
+    expect(
+      expenseRepository.lastExpense?.expenseDate,
+      DateUtils.dateOnly(DateTime.now()),
+    );
+    expect(find.text('Expense recorded successfully.'), findsOneWidget);
+  });
+
   testWidgets('home dashboard adapts from a mobile list to a wide grid', (
     tester,
   ) async {
@@ -429,12 +513,14 @@ Future<void> _openLogin(
   _FakeAuthRepository? repository,
   _FakeProjectRepository? projectRepository,
   _FakeDonationRepository? donationRepository,
+  _FakeExpenseRepository? expenseRepository,
 }) async {
   await tester.pumpWidget(
     CharitySyncApp(
       authRepository: repository ?? _FakeAuthRepository(),
       projectRepository: projectRepository ?? _FakeProjectRepository(),
       donationRepository: donationRepository ?? _FakeDonationRepository(),
+      expenseRepository: expenseRepository ?? _FakeExpenseRepository(),
     ),
   );
   await tester.ensureVisible(
@@ -553,6 +639,43 @@ class _FakeDonationRepository implements DonationRepository {
       project: project,
     );
   }
+}
+
+class _FakeExpenseRepository implements ExpenseRepository {
+  _CapturedExpense? lastExpense;
+
+  @override
+  Future<void> createExpense({
+    required Cause project,
+    required int amountCents,
+    required DateTime expenseDate,
+    required String vendor,
+    required String description,
+  }) async {
+    lastExpense = _CapturedExpense(
+      project: project,
+      amountCents: amountCents,
+      expenseDate: expenseDate,
+      vendor: vendor,
+      description: description,
+    );
+  }
+}
+
+class _CapturedExpense {
+  const _CapturedExpense({
+    required this.project,
+    required this.amountCents,
+    required this.expenseDate,
+    required this.vendor,
+    required this.description,
+  });
+
+  final Cause project;
+  final int amountCents;
+  final DateTime expenseDate;
+  final String vendor;
+  final String description;
 }
 
 class _CapturedPledge {
