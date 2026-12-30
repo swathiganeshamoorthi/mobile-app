@@ -1,8 +1,9 @@
 # CharitySync
 
 CharitySync is a Flutter app starter for discovering community causes, saving
-projects, and exploring a sample donation flow. Its responsive blue-and-white
-home dashboard presents causes in a mobile list or a wider-screen grid.
+projects, and preparing donation pledge previews. Its responsive blue-and-white
+home dashboard presents causes in a mobile list or a wider-screen grid. The
+donation form does not process payments or save pledge details.
 
 ## Project structure
 
@@ -12,7 +13,8 @@ lib/
   app/                 App setup, navigation shell, and theme
   core/                Shared utilities and reusable widgets
   features/
-    causes/            Cause model, sample data, cause card, donation sheet
+    causes/            Cause model, sample data, cause card
+    donations/         Donation pledge form with project details
     projects/          Donation projects and admin project creation
       data/             Firebase project repository
       domain/           Project repository contract

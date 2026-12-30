@@ -169,6 +169,50 @@ void main() {
     expect(find.text('School kits for every child'), findsOneWidget);
   });
 
+  testWidgets('donation form displays project details and validates pledge', (
+    tester,
+  ) async {
+    await _openApp(tester);
+
+    await tester.ensureVisible(find.text('Support this cause').first);
+    await tester.tap(find.text('Support this cause').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Donation details'), findsOneWidget);
+    expect(find.text('School kits for every child'), findsOneWidget);
+    expect(find.text('Bright Futures Collective'), findsOneWidget);
+    expect(find.byKey(const ValueKey('donation-donor-name')), findsOneWidget);
+    expect(find.byKey(const ValueKey('donation-amount')), findsOneWidget);
+    expect(find.byKey(const ValueKey('donation-date')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('donation-review')));
+    await tester.tap(find.byKey(const ValueKey('donation-review')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the donor name'), findsOneWidget);
+    expect(find.text('Enter a donation amount'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('donation-donor-name')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('donation-donor-name')),
+      'Sam Neighbor',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('donation-amount')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('donation-amount')),
+      '25.50',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('donation-review')));
+    await tester.tap(find.byKey(const ValueKey('donation-review')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Donation pledge preview'), findsOneWidget);
+    expect(find.textContaining('No payment has been made.'), findsOneWidget);
+  });
+
   testWidgets('projects page lists available causes and filters categories', (
     tester,
   ) async {
