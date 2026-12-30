@@ -1,3 +1,4 @@
+import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/core/utils/format_amount.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
 import 'package:charitysync/features/causes/presentation/widgets/donation_sheet.dart';
@@ -49,7 +50,7 @@ class CauseCard extends StatelessWidget {
                     Text(
                       cause.category.toUpperCase(),
                       style: const TextStyle(
-                        color: Color(0xFF087F68),
+                        color: AppTheme.primary,
                         fontSize: 10,
                         letterSpacing: 1.1,
                         fontWeight: FontWeight.w800,
@@ -59,7 +60,7 @@ class CauseCard extends StatelessWidget {
                     Text(
                       cause.title,
                       style: const TextStyle(
-                        color: Color(0xFF20352D),
+                        color: AppTheme.ink,
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                       ),
@@ -85,7 +86,7 @@ class CauseCard extends StatelessWidget {
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
                   color: isSaved
-                      ? const Color(0xFF087F68)
+                      ? AppTheme.primary
                       : const Color(0xFF75817B),
                 ),
               ),
@@ -107,7 +108,7 @@ class CauseCard extends StatelessWidget {
               value: progress,
               minHeight: 6,
               backgroundColor: const Color(0xFFE8EFEB),
-              color: const Color(0xFF0B9A78),
+              color: AppTheme.primary,
             ),
           ),
           const SizedBox(height: 9),
@@ -138,7 +139,7 @@ class CauseCard extends StatelessWidget {
             child: FilledButton(
               onPressed: () => showDonationSheet(context, cause),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF087F68),
+                backgroundColor: AppTheme.primary,
                 minimumSize: const Size.fromHeight(44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(13),

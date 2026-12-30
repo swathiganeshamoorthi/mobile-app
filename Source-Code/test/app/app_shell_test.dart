@@ -160,6 +160,23 @@ void main() {
 
     expect(find.text('School kits for every child'), findsOneWidget);
   });
+
+  testWidgets('home dashboard adapts from a mobile list to a wide grid', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await _openApp(tester);
+    expect(find.byType(SliverGrid), findsNothing);
+
+    tester.view.physicalSize = const Size(1024, 900);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SliverGrid), findsOneWidget);
+  });
 }
 
 Future<void> _openApp(WidgetTester tester) async {

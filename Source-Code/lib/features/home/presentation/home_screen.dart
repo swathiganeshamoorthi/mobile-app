@@ -1,3 +1,4 @@
+import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/core/widgets/empty_state.dart';
 import 'package:charitysync/features/causes/data/sample_causes.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
@@ -42,139 +43,226 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final contentWidth =
+            constraints.maxWidth.clamp(0.0, 1240.0).toDouble();
+        final isWide = contentWidth >= 680;
+        final columns = contentWidth >= 1040 ? 3 : (isWide ? 2 : 1);
+        final horizontalPadding = isWide ? 32.0 : 20.0;
 
-    return CustomScrollView(
-      key: const ValueKey('home-screen'),
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-          sliver: SliverList(
-            delegate: SliverChildListDelegate([
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'YOUR COMMUNITY IMPACT',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            letterSpacing: 1.4,
-                            color: const Color(0xFF75817B),
-                            fontWeight: FontWeight.w700,
+        return Center(
+          child: SizedBox(
+            width: contentWidth,
+            child: CustomScrollView(
+              key: const ValueKey('home-screen'),
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    22,
+                    horizontalPadding,
+                    24,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'YOUR COMMUNITY IMPACT',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        letterSpacing: 1.35,
+                                        color: AppTheme.mutedInk,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                                const SizedBox(height: 7),
+                                Text(
+                                  'Make kindness count.',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.55,
+                                        color: AppTheme.ink,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: const BoxDecoration(
+                              color: AppTheme.paleBlue,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.volunteer_activism_rounded,
+                              color: AppTheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      const _ImpactBanner(),
+                      const SizedBox(height: 24),
+                      TextField(
+                        onChanged: (value) =>
+                            setState(() => _query = value.trim()),
+                        decoration: InputDecoration(
+                          hintText: 'Search causes or communities',
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: AppTheme.mutedInk,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 16),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFE5EAF2)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFE5EAF2)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: const BorderSide(
+                              color: AppTheme.primary,
+                              width: 1.5,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 7),
-                        Text(
-                          'Small acts, big impact.',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: const Color(0xFF20352D),
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Find your cause',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.ink,
+                                  ),
+                            ),
                           ),
+                          Text(
+                            '${_filteredCauses.length} causes',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(
+                                  color: AppTheme.mutedInk,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 13),
+                      SizedBox(
+                        height: 42,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _categories.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final category = _categories[index];
+                            final isSelected = _selectedCategory == category;
+
+                            return ChoiceChip(
+                              label: Text(category),
+                              selected: isSelected,
+                              onSelected: (_) =>
+                                  setState(() => _selectedCategory = category),
+                              showCheckmark: false,
+                              selectedColor: AppTheme.primary,
+                              labelStyle: TextStyle(
+                                color:
+                                    isSelected ? Colors.white : AppTheme.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              side: BorderSide(
+                                color: isSelected
+                                    ? AppTheme.primary
+                                    : const Color(0xFFE0E7F0),
+                              ),
+                              backgroundColor: Colors.white,
+                            );
+                          },
                         ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFDCEFE8),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.volunteer_activism_rounded,
-                      color: Color(0xFF087F68),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              const _ImpactBanner(),
-              const SizedBox(height: 25),
-              TextField(
-                onChanged: (value) => setState(() => _query = value.trim()),
-                decoration: InputDecoration(
-                  hintText: 'Search causes or communities',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 25),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Find your cause',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF20352D),
                       ),
-                    ),
-                  ),
-                  Text(
-                    '${_filteredCauses.length} causes',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: const Color(0xFF75817B),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _categories.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final category = _categories[index];
-                    return ChoiceChip(
-                      label: Text(category),
-                      selected: _selectedCategory == category,
-                      onSelected: (_) =>
-                          setState(() => _selectedCategory = category),
-                      showCheckmark: false,
-                      selectedColor: const Color(0xFF087F68),
-                      labelStyle: TextStyle(
-                        color: _selectedCategory == category
-                            ? Colors.white
-                            : const Color(0xFF53635B),
-                        fontWeight: FontWeight.w600,
-                      ),
-                      side: BorderSide.none,
-                      backgroundColor: Colors.white,
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (_filteredCauses.isEmpty)
-                const EmptyState()
-              else
-                ..._filteredCauses.map(
-                  (cause) => Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: CauseCard(
-                      cause: cause,
-                      isSaved: widget.savedCauseIds.contains(cause.id),
-                      onSave: () => widget.onSaveCause(cause.id),
-                    ),
+                    ]),
                   ),
                 ),
-            ]),
+                if (_filteredCauses.isEmpty)
+                  const SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: 20),
+                    sliver: SliverToBoxAdapter(child: EmptyState()),
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      0,
+                      horizontalPadding,
+                      30,
+                    ),
+                    sliver: columns == 1
+                        ? SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: _buildCauseCard(index),
+                              ),
+                              childCount: _filteredCauses.length,
+                            ),
+                          )
+                        : SliverGrid(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => _buildCauseCard(index),
+                              childCount: _filteredCauses.length,
+                            ),
+                            gridDelegate:
+                                const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 440,
+                              mainAxisExtent: 340,
+                              crossAxisSpacing: 16,
+                              mainAxisSpacing: 16,
+                            ),
+                          ),
+                  ),
+              ],
+            ),
           ),
-        ),
-      ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCauseCard(int index) {
+    final cause = _filteredCauses[index];
+
+    return CauseCard(
+      cause: cause,
+      isSaved: widget.savedCauseIds.contains(cause.id),
+      onSave: () => widget.onSaveCause(cause.id),
     );
   }
 }
@@ -185,10 +273,21 @@ class _ImpactBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
-        color: const Color(0xFF087F68),
-        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF3478E5), AppTheme.navy],
+        ),
+        borderRadius: BorderRadius.circular(23),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x24174EA6),
+            blurRadius: 22,
+            offset: Offset(0, 10),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -197,11 +296,12 @@ class _ImpactBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Your community is\nmaking a difference',
+                  'Give a little.\nGrow a lot.',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 19,
-                    height: 1.25,
+                    fontSize: 22,
+                    height: 1.16,
+                    letterSpacing: -0.35,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -211,15 +311,17 @@ class _ImpactBanner extends StatelessWidget {
                     const Icon(
                       Icons.favorite_rounded,
                       size: 15,
-                      color: Color(0xFFFFD18B),
+                      color: Color(0xFFFFD88A),
                     ),
-                    const SizedBox(width: 6),
-                    const Text(
-                      '128 neighbors have given this month',
-                      style: TextStyle(
-                        color: Color(0xE6FFFFFF),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        '128 neighbors have given this month',
+                        style: TextStyle(
+                          color: Colors.white.withAlpha(225),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -227,18 +329,19 @@ class _ImpactBanner extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Container(
-            width: 58,
-            height: 58,
-            decoration: const BoxDecoration(
-              color: Color(0x24FFFFFF),
+            width: 62,
+            height: 62,
+            decoration: BoxDecoration(
+              color: Colors.white.withAlpha(32),
               shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withAlpha(52)),
             ),
             child: const Icon(
               Icons.diversity_3_rounded,
-              color: Color(0xFFFFD18B),
-              size: 31,
+              color: Colors.white,
+              size: 33,
             ),
           ),
         ],

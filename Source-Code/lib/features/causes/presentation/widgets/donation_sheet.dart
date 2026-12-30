@@ -1,3 +1,4 @@
+import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
 import 'package:flutter/material.dart';
 
@@ -60,7 +61,7 @@ class _DonationSheetState extends State<DonationSheet> {
                 selected: _selectedAmount == amount,
                 onSelected: (_) => setState(() => _selectedAmount = amount),
                 showCheckmark: false,
-                selectedColor: const Color(0xFFDCEFE8),
+                selectedColor: AppTheme.paleBlue,
                 side: BorderSide.none,
               );
             }).toList(),
@@ -80,6 +81,10 @@ class _DonationSheetState extends State<DonationSheet> {
                   ),
                 );
               },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+              ),
               child: Text('Continue with \$$_selectedAmount'),
             ),
           ),
