@@ -1,9 +1,9 @@
 # CharitySync
 
 CharitySync is a Flutter app starter for discovering community causes, saving
-projects, and preparing donation pledge previews. Its responsive blue-and-white
+projects, and recording donation pledges. Its responsive blue-and-white
 home dashboard presents causes in a mobile list or a wider-screen grid. The
-donation form does not process payments or save pledge details.
+donation form saves pledge details to Firestore but does not process payments.
 
 ## Project structure
 
@@ -59,8 +59,10 @@ platforms to your Firebase project. The app uses Firebase Authentication for
 sign-in and account creation, and stores each user's name and phone number in
 `users/{uid}`. `firestore.rules` restricts profile access to its signed-in owner,
 publishes administrator-created projects in the `projects` collection, and
-restricts project creation to administrators; deploy these rules before using
-registration or project administration.
+restricts project creation to administrators. Donation pledges are saved in
+`donations` with the signed-in user as owner; only that user can read their
+pledges. Deploy these rules before using registration, project administration,
+or the donation form.
 
 Project creation requires the Firebase custom claim `admin: true`. Assign the
 claim only from a trusted server or administrator environment using the Firebase

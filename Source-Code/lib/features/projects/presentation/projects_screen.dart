@@ -3,6 +3,7 @@ import 'package:charitysync/core/widgets/empty_state.dart';
 import 'package:charitysync/features/causes/data/sample_causes.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
 import 'package:charitysync/features/causes/presentation/widgets/cause_card.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:flutter/material.dart';
 
@@ -19,12 +20,14 @@ class ProjectsScreen extends StatefulWidget {
     required this.projectRepository,
     required this.savedCauseIds,
     required this.onSaveCause,
+    required this.donationRepository,
     super.key,
   });
 
   final ProjectRepository projectRepository;
   final Set<String> savedCauseIds;
   final ValueChanged<String> onSaveCause;
+  final DonationRepository donationRepository;
 
   @override
   State<ProjectsScreen> createState() => _ProjectsScreenState();
@@ -319,6 +322,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       cause: project,
       isSaved: widget.savedCauseIds.contains(project.id),
       onSave: () => widget.onSaveCause(project.id),
+      donationRepository: widget.donationRepository,
     );
   }
 }

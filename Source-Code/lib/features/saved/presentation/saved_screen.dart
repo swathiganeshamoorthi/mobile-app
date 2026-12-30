@@ -1,17 +1,20 @@
 import 'package:charitysync/core/widgets/empty_state.dart';
 import 'package:charitysync/features/causes/data/sample_causes.dart';
 import 'package:charitysync/features/causes/presentation/widgets/cause_card.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:flutter/material.dart';
 
 class SavedScreen extends StatelessWidget {
   const SavedScreen({
     required this.savedCauseIds,
     required this.onSaveCause,
+    required this.donationRepository,
     super.key,
   });
 
   final Set<String> savedCauseIds;
   final ValueChanged<String> onSaveCause;
+  final DonationRepository donationRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +53,7 @@ class SavedScreen extends StatelessWidget {
                       cause: cause,
                       isSaved: true,
                       onSave: () => onSaveCause(cause.id),
+                      donationRepository: donationRepository,
                     ),
                   ),
                 ),

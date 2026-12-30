@@ -4,6 +4,7 @@ import 'package:charitysync/app/charity_sync_app.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ void main() {
       CharitySyncApp(
         authRepository: _FakeAuthRepository(),
         projectRepository: _FakeProjectRepository(),
+        donationRepository: _FakeDonationRepository(),
       ),
     );
 
@@ -169,10 +171,11 @@ void main() {
     expect(find.text('School kits for every child'), findsOneWidget);
   });
 
-  testWidgets('donation form displays project details and validates pledge', (
+  testWidgets('donation form saves a validated pledge to its repository', (
     tester,
   ) async {
-    await _openApp(tester);
+    final donationRepository = _FakeDonationRepository();
+    await _openApp(tester, donationRepository: donationRepository);
 
     await tester.ensureVisible(find.text('Support this cause').first);
     await tester.tap(find.text('Support this cause').first);
@@ -185,8 +188,8 @@ void main() {
     expect(find.byKey(const ValueKey('donation-amount')), findsOneWidget);
     expect(find.byKey(const ValueKey('donation-date')), findsOneWidget);
 
-    await tester.ensureVisible(find.byKey(const ValueKey('donation-review')));
-    await tester.tap(find.byKey(const ValueKey('donation-review')));
+    await tester.ensureVisible(find.byKey(const ValueKey('donation-save')));
+    await tester.tap(find.byKey(const ValueKey('donation-save')));
     await tester.pumpAndSettle();
     expect(find.text('Enter the donor name'), findsOneWidget);
     expect(find.text('Enter a donation amount'), findsOneWidget);
@@ -205,12 +208,21 @@ void main() {
       find.byKey(const ValueKey('donation-amount')),
       '25.50',
     );
-    await tester.ensureVisible(find.byKey(const ValueKey('donation-review')));
-    await tester.tap(find.byKey(const ValueKey('donation-review')));
+    await tester.ensureVisible(find.byKey(const ValueKey('donation-save')));
+    await tester.tap(find.byKey(const ValueKey('donation-save')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Donation pledge preview'), findsOneWidget);
-    expect(find.textContaining('No payment has been made.'), findsOneWidget);
+    expect(donationRepository.lastPledge?.donorName, 'Sam Neighbor');
+    expect(donationRepository.lastPledge?.amountCents, 2550);
+    expect(donationRepository.lastPledge?.project.id, 'school-kits');
+    expect(
+      donationRepository.lastPledge?.donationDate,
+      DateUtils.dateOnly(DateTime.now()),
+    );
+    expect(
+      find.text('Donation pledge saved. No payment was processed.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('projects page lists available causes and filters categories', (
@@ -352,8 +364,11 @@ void main() {
   });
 }
 
-Future<void> _openApp(WidgetTester tester) async {
-  await _openLogin(tester);
+Future<void> _openApp(
+  WidgetTester tester, {
+  _FakeDonationRepository? donationRepository,
+}) async {
+  await _openLogin(tester, donationRepository: donationRepository);
   await _signIn(tester);
 }
 
@@ -377,11 +392,13 @@ Future<void> _openLogin(
   WidgetTester tester, {
   _FakeAuthRepository? repository,
   _FakeProjectRepository? projectRepository,
+  _FakeDonationRepository? donationRepository,
 }) async {
   await tester.pumpWidget(
     CharitySyncApp(
       authRepository: repository ?? _FakeAuthRepository(),
       projectRepository: projectRepository ?? _FakeProjectRepository(),
+      donationRepository: donationRepository ?? _FakeDonationRepository(),
     ),
   );
   await tester.ensureVisible(
@@ -475,4 +492,37 @@ class _FakeProjectRepository implements ProjectRepository {
   }
 
   Future<void> dispose() => _projectsController.close();
+}
+
+class _FakeDonationRepository implements DonationRepository {
+  _CapturedPledge? lastPledge;
+
+  @override
+  Future<void> createPledge({
+    required String donorName,
+    required int amountCents,
+    required DateTime donationDate,
+    required Cause project,
+  }) async {
+    lastPledge = _CapturedPledge(
+      donorName: donorName,
+      amountCents: amountCents,
+      donationDate: donationDate,
+      project: project,
+    );
+  }
+}
+
+class _CapturedPledge {
+  const _CapturedPledge({
+    required this.donorName,
+    required this.amountCents,
+    required this.donationDate,
+    required this.project,
+  });
+
+  final String donorName;
+  final int amountCents;
+  final DateTime donationDate;
+  final Cause project;
 }

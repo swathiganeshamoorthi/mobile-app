@@ -2,6 +2,7 @@ import 'package:charitysync/app/app_shell.dart';
 import 'package:charitysync/features/auth/data/firebase_auth_repository.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/presentation/auth_error_message.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -11,11 +12,13 @@ class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({
     required this.authRepository,
     required this.projectRepository,
+    required this.donationRepository,
     super.key,
   });
 
   final AuthRepository authRepository;
   final ProjectRepository projectRepository;
+  final DonationRepository donationRepository;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -436,6 +439,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           builder: (_) => AppShell(
             authRepository: widget.authRepository,
             projectRepository: widget.projectRepository,
+            donationRepository: widget.donationRepository,
           ),
         ),
         (route) => false,

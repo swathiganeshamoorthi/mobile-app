@@ -3,6 +3,7 @@ import 'package:charitysync/core/widgets/empty_state.dart';
 import 'package:charitysync/features/causes/data/sample_causes.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
 import 'package:charitysync/features/causes/presentation/widgets/cause_card.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:flutter/material.dart';
 
 const _categories = <String>[
@@ -17,11 +18,13 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     required this.savedCauseIds,
     required this.onSaveCause,
+    required this.donationRepository,
     super.key,
   });
 
   final Set<String> savedCauseIds;
   final ValueChanged<String> onSaveCause;
+  final DonationRepository donationRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -229,14 +232,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             delegate: SliverChildBuilderDelegate(
                               (context, index) => Padding(
                                 padding: const EdgeInsets.only(bottom: 14),
-                                child: _buildCauseCard(index),
+                                child: _buildCauseCard(filteredCauses[index]),
                               ),
                               childCount: _filteredCauses.length,
                             ),
                           )
                         : SliverGrid(
                             delegate: SliverChildBuilderDelegate(
-                              (context, index) => _buildCauseCard(index),
+                              (context, index) =>
+                                  _buildCauseCard(filteredCauses[index]),
                               childCount: _filteredCauses.length,
                             ),
                             gridDelegate:
@@ -256,13 +260,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCauseCard(int index) {
-    final cause = _filteredCauses[index];
-
+  Widget _buildCauseCard(Cause cause) {
     return CauseCard(
       cause: cause,
       isSaved: widget.savedCauseIds.contains(cause.id),
       onSave: () => widget.onSaveCause(cause.id),
+      donationRepository: widget.donationRepository,
     );
   }
 }

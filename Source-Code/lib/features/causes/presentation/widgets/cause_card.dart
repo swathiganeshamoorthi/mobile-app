@@ -1,6 +1,7 @@
 import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/core/utils/format_amount.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:charitysync/features/donations/presentation/donation_form_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -9,12 +10,14 @@ class CauseCard extends StatelessWidget {
     required this.cause,
     required this.isSaved,
     required this.onSave,
+    required this.donationRepository,
     super.key,
   });
 
   final Cause cause;
   final bool isSaved;
   final VoidCallback onSave;
+  final DonationRepository donationRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +140,8 @@ class CauseCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: () => openDonationForm(context, cause),
+              onPressed: () =>
+                  openDonationForm(context, cause, donationRepository),
               style: FilledButton.styleFrom(
                 backgroundColor: AppTheme.primary,
                 minimumSize: const Size.fromHeight(44),

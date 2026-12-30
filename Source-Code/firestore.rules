@@ -84,5 +84,65 @@ service cloud.firestore {
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt is timestamp;
     }
+
+    match /donations/{donationId} {
+      allow read: if request.auth != null
+        && resource.data.createdBy == request.auth.uid;
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'donorName',
+          'amountCents',
+          'currency',
+          'donationDate',
+          'projectId',
+          'projectTitle',
+          'projectOrganization',
+          'projectCategory',
+          'createdBy',
+          'createdAt',
+          'status'
+        ])
+        && request.resource.data.keys().hasAll([
+          'donorName',
+          'amountCents',
+          'currency',
+          'donationDate',
+          'projectId',
+          'projectTitle',
+          'projectOrganization',
+          'projectCategory',
+          'createdBy',
+          'createdAt',
+          'status'
+        ])
+        && request.resource.data.donorName is string
+        && request.resource.data.donorName.size() >= 1
+        && request.resource.data.donorName.size() <= 100
+        && request.resource.data.amountCents is int
+        && request.resource.data.amountCents > 0
+        && request.resource.data.amountCents <= 100000000000
+        && request.resource.data.currency == 'USD'
+        && request.resource.data.donationDate is timestamp
+        && request.resource.data.donationDate <= request.time
+        && request.resource.data.projectId is string
+        && request.resource.data.projectId.size() >= 1
+        && request.resource.data.projectId.size() <= 128
+        && request.resource.data.projectTitle is string
+        && request.resource.data.projectTitle.size() >= 1
+        && request.resource.data.projectTitle.size() <= 100
+        && request.resource.data.projectOrganization is string
+        && request.resource.data.projectOrganization.size() >= 1
+        && request.resource.data.projectOrganization.size() <= 100
+        && request.resource.data.projectCategory in [
+          'Education',
+          'Environment',
+          'Community',
+          'Animals'
+        ]
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.status == 'pledged';
+    }
   }
 }

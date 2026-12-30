@@ -1,20 +1,36 @@
 import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/core/utils/format_amount.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-void openDonationForm(BuildContext context, Cause project) {
+void openDonationForm(
+  BuildContext context,
+  Cause project,
+  DonationRepository donationRepository,
+) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => DonationFormScreen(project: project),
+      builder: (_) => DonationFormScreen(
+        project: project,
+        donationRepository: donationRepository,
+      ),
     ),
   );
 }
 
 class DonationFormScreen extends StatefulWidget {
-  const DonationFormScreen({required this.project, super.key});
+  const DonationFormScreen({
+    required this.project,
+    required this.donationRepository,
+    super.key,
+  });
 
   final Cause project;
+  final DonationRepository donationRepository;
 
   @override
   State<DonationFormScreen> createState() => _DonationFormScreenState();
@@ -25,6 +41,8 @@ class _DonationFormScreenState extends State<DonationFormScreen> {
   final _donorNameController = TextEditingController();
   final _amountController = TextEditingController();
   DateTime _donationDate = DateUtils.dateOnly(DateTime.now());
+  bool _isSaving = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -67,7 +85,7 @@ class _DonationFormScreenState extends State<DonationFormScreen> {
                     ),
                     const SizedBox(height: 5),
                     const Text(
-                      'Add your details to prepare a donation pledge.',
+                      'Add your details to save a donation pledge.',
                       style: TextStyle(
                         color: AppTheme.mutedInk,
                         fontSize: 13,
@@ -168,7 +186,7 @@ class _DonationFormScreenState extends State<DonationFormScreen> {
                           SizedBox(width: 9),
                           Expanded(
                             child: Text(
-                              'This creates a pledge preview only. No payment is collected and these details are not saved.',
+                              'Your pledge details will be saved to your account. No payment is collected or processed.',
                               style: TextStyle(
                                 color: AppTheme.navy,
                                 fontSize: 12,
@@ -183,10 +201,23 @@ class _DonationFormScreenState extends State<DonationFormScreen> {
                     SizedBox(
                       height: 54,
                       child: FilledButton.icon(
-                        key: const ValueKey('donation-review'),
-                        onPressed: _reviewDonation,
-                        icon: const Icon(Icons.receipt_long_rounded),
-                        label: const Text('Review donation'),
+                        key: const ValueKey('donation-save'),
+                        onPressed: _isSaving ? null : _saveDonation,
+                        icon: _isSaving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.volunteer_activism_rounded),
+                        label: Text(
+                          _isSaving
+                              ? 'Saving pledge...'
+                              : 'Save donation pledge',
+                        ),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppTheme.primary,
                           foregroundColor: Colors.white,
@@ -283,33 +314,51 @@ class _DonationFormScreenState extends State<DonationFormScreen> {
     }
   }
 
-  Future<void> _reviewDonation() async {
+  Future<void> _saveDonation() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    final amount = num.parse(_amountController.text.trim());
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(
-          Icons.volunteer_activism_rounded,
-          color: AppTheme.primary,
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final amount = num.parse(_amountController.text.trim());
+      await widget.donationRepository.createPledge(
+        donorName: _donorNameController.text.trim(),
+        amountCents: (amount * 100).round(),
+        donationDate: _donationDate,
+        project: widget.project,
+      );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Donation pledge saved. No payment was processed.'),
         ),
-        title: const Text('Donation pledge preview'),
-        content: Text(
-          '${_donorNameController.text.trim()} plans to donate '
-          '\$${amount.toStringAsFixed(2)} to ${widget.project.title} '
-          'on ${MaterialLocalizations.of(context).formatMediumDate(_donationDate)}.\n\n'
-          'This is only a preview. No payment has been made.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
+      );
+    } on FirebaseAuthException {
+      if (mounted) {
+        setState(
+          () => _errorMessage =
+              'Your session has ended. Sign in again to save this pledge.',
+        );
+      }
+    } on FirebaseException catch (error) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = error.code == 'permission-denied'
+              ? 'You are not allowed to save this pledge. Please sign in again.'
+              : 'Could not save your pledge. Check your connection and try again.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 }
 

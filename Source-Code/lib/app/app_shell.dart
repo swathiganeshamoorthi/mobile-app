@@ -1,4 +1,5 @@
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:charitysync/features/home/presentation/home_screen.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:charitysync/features/projects/presentation/projects_screen.dart';
@@ -10,11 +11,13 @@ class AppShell extends StatefulWidget {
   const AppShell({
     required this.authRepository,
     required this.projectRepository,
+    required this.donationRepository,
     super.key,
   });
 
   final AuthRepository authRepository;
   final ProjectRepository projectRepository;
+  final DonationRepository donationRepository;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -34,15 +37,18 @@ class _AppShellState extends State<AppShell> {
             HomeScreen(
               savedCauseIds: _savedCauseIds,
               onSaveCause: _toggleSavedCause,
+              donationRepository: widget.donationRepository,
             ),
             ProjectsScreen(
               projectRepository: widget.projectRepository,
               savedCauseIds: _savedCauseIds,
               onSaveCause: _toggleSavedCause,
+              donationRepository: widget.donationRepository,
             ),
             SavedScreen(
               savedCauseIds: _savedCauseIds,
               onSaveCause: _toggleSavedCause,
+              donationRepository: widget.donationRepository,
             ),
             ProfileScreen(
               authRepository: widget.authRepository,

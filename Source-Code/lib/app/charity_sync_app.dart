@@ -2,6 +2,8 @@ import 'package:charitysync/app/app_shell.dart';
 import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/features/auth/data/firebase_auth_repository.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
+import 'package:charitysync/features/donations/data/firebase_donation_repository.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:charitysync/features/onboarding/presentation/splash_screen.dart';
 import 'package:charitysync/features/projects/data/firebase_project_repository.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
@@ -12,15 +14,18 @@ class CharitySyncApp extends StatelessWidget {
     super.key,
     this.authRepository,
     this.projectRepository,
+    this.donationRepository,
   });
 
   final AuthRepository? authRepository;
   final ProjectRepository? projectRepository;
+  final DonationRepository? donationRepository;
 
   @override
   Widget build(BuildContext context) {
     final repository = authRepository ?? FirebaseAuthRepository();
     final projects = projectRepository ?? FirebaseProjectRepository();
+    final donations = donationRepository ?? FirebaseDonationRepository();
 
     return MaterialApp(
       title: 'CharitySync',
@@ -30,16 +35,19 @@ class CharitySyncApp extends StatelessWidget {
         '/welcome': (_) => SplashScreen(
               authRepository: repository,
               projectRepository: projects,
+              donationRepository: donations,
             ),
       },
       home: repository.hasCurrentUser
           ? AppShell(
               authRepository: repository,
               projectRepository: projects,
+              donationRepository: donations,
             )
           : SplashScreen(
               authRepository: repository,
               projectRepository: projects,
+              donationRepository: donations,
             ),
     );
   }
