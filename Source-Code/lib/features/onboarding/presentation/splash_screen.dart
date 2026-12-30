@@ -1,4 +1,4 @@
-import 'package:charitysync/app/app_shell.dart';
+import 'package:charitysync/features/auth/presentation/login_screen.dart';
 import 'package:flutter/material.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -129,7 +129,7 @@ class SplashScreen extends StatelessWidget {
                                   onPressed: () {
                                     Navigator.of(context).pushReplacement(
                                       MaterialPageRoute<void>(
-                                        builder: (_) => const AppShell(),
+                                        builder: (_) => const LoginScreen(),
                                       ),
                                     );
                                   },

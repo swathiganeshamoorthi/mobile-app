@@ -15,7 +15,51 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('splash-get-started')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Small acts, big impact.'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-email')), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-password')), findsOneWidget);
+  });
+
+  testWidgets('login validates input and toggles password visibility', (
+    tester,
+  ) async {
+    await _openLogin(tester);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter your email address'), findsOneWidget);
+    expect(find.text('Enter your password'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('login-email')));
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email')),
+      'not-an-email',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('login-password')));
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'short',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a valid email address'), findsOneWidget);
+    expect(find.text('Use at least 8 characters'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('login-password-visibility')),
+    );
+    await tester.tap(find.byKey(const ValueKey('login-password-visibility')));
+    await tester.pump();
+    expect(
+      tester.widget<TextFormField>(
+        find.byKey(const ValueKey('login-password')),
+      ).obscureText,
+      isFalse,
+    );
   });
 
   testWidgets('home screen filters causes by category and search', (
@@ -58,6 +102,23 @@ void main() {
 }
 
 Future<void> _openApp(WidgetTester tester) async {
+  await _openLogin(tester);
+  await tester.ensureVisible(find.byKey(const ValueKey('login-email')));
+  await tester.enterText(
+    find.byKey(const ValueKey('login-email')),
+    'neighbor@example.com',
+  );
+  await tester.ensureVisible(find.byKey(const ValueKey('login-password')));
+  await tester.enterText(
+    find.byKey(const ValueKey('login-password')),
+    'kindness123',
+  );
+  await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+  await tester.tap(find.byKey(const ValueKey('login-submit')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openLogin(WidgetTester tester) async {
   await tester.pumpWidget(const CharitySyncApp());
   await tester.ensureVisible(
     find.byKey(const ValueKey('splash-get-started')),

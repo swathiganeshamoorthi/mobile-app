@@ -14,6 +14,7 @@ lib/
     causes/            Cause model, sample data, cause card, donation sheet
     explore/           Cause discovery screen
     home/              Home screen and category filtering
+    auth/              Demo email and password sign-in
     onboarding/        Welcome splash screen
     profile/           Profile screen
     saved/             Saved causes screen
