@@ -14,7 +14,7 @@ lib/
   core/                Shared utilities and reusable widgets
   features/
     causes/            Cause model, sample data, cause card
-    donations/         Donation pledge form with project details
+    donations/         Pledge form and donation history
     projects/          Donation projects and admin project creation
       data/             Firebase project repository
       domain/           Project repository contract

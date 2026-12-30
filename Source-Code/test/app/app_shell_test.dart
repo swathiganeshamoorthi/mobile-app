@@ -4,6 +4,7 @@ import 'package:charitysync/app/charity_sync_app.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
+import 'package:charitysync/features/donations/domain/donation_pledge.dart';
 import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:flutter/material.dart';
@@ -223,6 +224,37 @@ void main() {
       find.text('Donation pledge saved. No payment was processed.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('history shows the signed-in user donation pledges', (
+    tester,
+  ) async {
+    final donationRepository = _FakeDonationRepository(
+      pledges: [
+        DonationPledge(
+          id: 'pledge-1',
+          donorName: 'Sam Neighbor',
+          amountCents: 2550,
+          currency: 'USD',
+          donationDate: DateTime(2026, 12, 28),
+          projectId: 'school-kits',
+          projectTitle: 'School kits for every child',
+          projectOrganization: 'Bright Futures Collective',
+          projectCategory: 'Education',
+          status: 'pledged',
+        ),
+      ],
+    );
+    await _openApp(tester, donationRepository: donationRepository);
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Donation history'), findsOneWidget);
+    expect(find.text('School kits for every child'), findsOneWidget);
+    expect(find.text('\$25.50'), findsOneWidget);
+    expect(find.text('Pledged'), findsOneWidget);
+    expect(find.text('Total pledged \$25.50'), findsOneWidget);
   });
 
   testWidgets('projects page lists available causes and filters categories', (
@@ -495,7 +527,16 @@ class _FakeProjectRepository implements ProjectRepository {
 }
 
 class _FakeDonationRepository implements DonationRepository {
+  _FakeDonationRepository({List<DonationPledge> pledges = const []})
+      : _pledges = List.of(pledges);
+
+  final List<DonationPledge> _pledges;
   _CapturedPledge? lastPledge;
+
+  @override
+  Stream<List<DonationPledge>> watchMyPledges() async* {
+    yield List.unmodifiable(_pledges);
+  }
 
   @override
   Future<void> createPledge({
@@ -509,6 +550,20 @@ class _FakeDonationRepository implements DonationRepository {
       amountCents: amountCents,
       donationDate: donationDate,
       project: project,
+    );
+    _pledges.add(
+      DonationPledge(
+        id: 'pledge-${_pledges.length}',
+        donorName: donorName,
+        amountCents: amountCents,
+        currency: 'USD',
+        donationDate: donationDate,
+        projectId: project.id,
+        projectTitle: project.title,
+        projectOrganization: project.organization,
+        projectCategory: project.category,
+        status: 'pledged',
+      ),
     );
   }
 }

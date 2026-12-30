@@ -1,5 +1,6 @@
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/donations/domain/donation_repository.dart';
+import 'package:charitysync/features/donations/presentation/donation_history_screen.dart';
 import 'package:charitysync/features/home/presentation/home_screen.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:charitysync/features/projects/presentation/projects_screen.dart';
@@ -50,6 +51,9 @@ class _AppShellState extends State<AppShell> {
               onSaveCause: _toggleSavedCause,
               donationRepository: widget.donationRepository,
             ),
+            DonationHistoryScreen(
+              donationRepository: widget.donationRepository,
+            ),
             ProfileScreen(
               authRepository: widget.authRepository,
               projectRepository: widget.projectRepository,
@@ -83,6 +87,11 @@ class _AppShellState extends State<AppShell> {
             icon: Icon(Icons.bookmark_border_rounded),
             selectedIcon: Icon(Icons.bookmark_rounded),
             label: 'Saved',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history_rounded),
+            selectedIcon: Icon(Icons.history_rounded),
+            label: 'History',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
