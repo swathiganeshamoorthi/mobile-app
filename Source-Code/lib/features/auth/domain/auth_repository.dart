@@ -1,5 +1,9 @@
+import 'package:charitysync/features/auth/domain/user_profile.dart';
+
 abstract interface class AuthRepository {
   bool get hasCurrentUser;
+
+  Future<UserProfile> getCurrentUserProfile();
 
   Future<void> signIn({
     required String email,
@@ -12,4 +16,6 @@ abstract interface class AuthRepository {
     required String phoneNumber,
     required String password,
   });
+
+  Future<void> signOut();
 }

@@ -389,7 +389,9 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const AppShell()),
+        MaterialPageRoute<void>(
+          builder: (_) => AppShell(authRepository: widget.authRepository),
+        ),
         (route) => false,
       );
     } on FirebaseAuthException catch (error) {

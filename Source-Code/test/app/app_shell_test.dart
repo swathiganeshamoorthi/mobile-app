@@ -1,12 +1,13 @@
 import 'package:charitysync/app/charity_sync_app.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
+import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('splash welcomes users and opens the app', (tester) async {
     await tester.pumpWidget(
-      const CharitySyncApp(authRepository: _FakeAuthRepository()),
+      CharitySyncApp(authRepository: _FakeAuthRepository()),
     );
 
     expect(find.text('CharitySync', findRichText: true), findsOneWidget);
@@ -161,6 +162,40 @@ void main() {
     expect(find.text('School kits for every child'), findsOneWidget);
   });
 
+  testWidgets('profile shows account details and logs the user out', (
+    tester,
+  ) async {
+    final repository = _FakeAuthRepository();
+    await _openLogin(tester, repository: repository);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email')),
+      'sam@example.org',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'kindness123',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sam Neighbor'), findsNWidgets(2));
+    expect(find.text('sam@example.org'), findsNWidgets(2));
+    expect(find.text('202-555-0100'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('profile-logout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-confirm-logout')));
+    await tester.pumpAndSettle();
+
+    expect(repository.hasCurrentUser, isFalse);
+    expect(find.text('Welcome to a\nkinder kind of giving.'), findsOneWidget);
+  });
+
   testWidgets('home dashboard adapts from a mobile list to a wide grid', (
     tester,
   ) async {
@@ -196,9 +231,12 @@ Future<void> _openApp(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _openLogin(WidgetTester tester) async {
+Future<void> _openLogin(
+  WidgetTester tester, {
+  _FakeAuthRepository? repository,
+}) async {
   await tester.pumpWidget(
-    const CharitySyncApp(authRepository: _FakeAuthRepository()),
+    CharitySyncApp(authRepository: repository ?? _FakeAuthRepository()),
   );
   await tester.ensureVisible(
     find.byKey(const ValueKey('splash-get-started')),
@@ -208,10 +246,19 @@ Future<void> _openLogin(WidgetTester tester) async {
 }
 
 class _FakeAuthRepository implements AuthRepository {
-  const _FakeAuthRepository();
+  bool _isSignedIn = false;
 
   @override
-  bool get hasCurrentUser => false;
+  bool get hasCurrentUser => _isSignedIn;
+
+  @override
+  Future<UserProfile> getCurrentUserProfile() async {
+    return const UserProfile(
+      displayName: 'Sam Neighbor',
+      email: 'sam@example.org',
+      phoneNumber: '202-555-0100',
+    );
+  }
 
   @override
   Future<void> register({
@@ -219,11 +266,20 @@ class _FakeAuthRepository implements AuthRepository {
     required String email,
     required String phoneNumber,
     required String password,
-  }) async {}
+  }) async {
+    _isSignedIn = true;
+  }
 
   @override
   Future<void> signIn({
     required String email,
     required String password,
-  }) async {}
+  }) async {
+    _isSignedIn = true;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _isSignedIn = false;
+  }
 }

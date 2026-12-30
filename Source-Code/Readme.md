@@ -17,7 +17,7 @@ lib/
     home/              Home screen and category filtering
     auth/              Firebase sign-in, registration, and user profiles
     onboarding/        Welcome splash screen
-    profile/           Profile screen
+    profile/           Firebase-backed personal details and sign-out
     saved/             Saved causes screen
   main.dart            Application entry point
 test/

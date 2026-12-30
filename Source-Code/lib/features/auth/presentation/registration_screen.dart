@@ -426,7 +426,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const AppShell()),
+        MaterialPageRoute<void>(
+          builder: (_) => AppShell(authRepository: widget.authRepository),
+        ),
         (route) => false,
       );
     } on FirebaseAuthException catch (error) {

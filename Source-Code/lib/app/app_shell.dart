@@ -1,3 +1,4 @@
+import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/explore/presentation/explore_screen.dart';
 import 'package:charitysync/features/home/presentation/home_screen.dart';
 import 'package:charitysync/features/profile/presentation/profile_screen.dart';
@@ -5,7 +6,9 @@ import 'package:charitysync/features/saved/presentation/saved_screen.dart';
 import 'package:flutter/material.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({required this.authRepository, super.key});
+
+  final AuthRepository authRepository;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -34,7 +37,15 @@ class _AppShellState extends State<AppShell> {
               savedCauseIds: _savedCauseIds,
               onSaveCause: _toggleSavedCause,
             ),
-            const ProfileScreen(),
+            ProfileScreen(
+              authRepository: widget.authRepository,
+              onSignedOut: () {
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  '/welcome',
+                  (route) => false,
+                );
+              },
+            ),
           ],
         ),
       ),

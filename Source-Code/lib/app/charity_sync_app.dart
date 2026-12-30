@@ -18,8 +18,11 @@ class CharitySyncApp extends StatelessWidget {
       title: 'CharitySync',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      routes: {
+        '/welcome': (_) => SplashScreen(authRepository: repository),
+      },
       home: repository.hasCurrentUser
-          ? const AppShell()
+          ? AppShell(authRepository: repository)
           : SplashScreen(authRepository: repository),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
+import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -15,6 +16,37 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   bool get hasCurrentUser => _auth.currentUser != null;
+
+  @override
+  Future<UserProfile> getCurrentUserProfile() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'user-not-found',
+        message: 'There is no signed-in Firebase user.',
+      );
+    }
+
+    final profileSnapshot =
+        await _firestore.collection('users').doc(user.uid).get();
+    final profileData = profileSnapshot.data();
+    final storedName = profileData?['displayName'];
+    final storedEmail = profileData?['email'];
+    final storedPhone = profileData?['phoneNumber'];
+    final email = user.email ?? (storedEmail is String ? storedEmail : '');
+    final authName = user.displayName ?? '';
+    final displayName = storedName is String && storedName.trim().isNotEmpty
+        ? storedName.trim()
+        : authName.trim().isNotEmpty
+            ? authName.trim()
+            : email.split('@').first;
+
+    return UserProfile(
+      displayName: displayName,
+      email: email,
+      phoneNumber: storedPhone is String ? storedPhone : '',
+    );
+  }
 
   @override
   Future<void> signIn({
@@ -67,6 +99,9 @@ class FirebaseAuthRepository implements AuthRepository {
       throw RegistrationProfileException(profileError: profileError);
     }
   }
+
+  @override
+  Future<void> signOut() => _auth.signOut();
 }
 
 class RegistrationProfileException implements Exception {
