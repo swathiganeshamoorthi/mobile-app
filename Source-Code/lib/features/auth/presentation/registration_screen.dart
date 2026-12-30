@@ -1,8 +1,15 @@
 import 'package:charitysync/app/app_shell.dart';
+import 'package:charitysync/features/auth/data/firebase_auth_repository.dart';
+import 'package:charitysync/features/auth/domain/auth_repository.dart';
+import 'package:charitysync/features/auth/presentation/auth_error_message.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 class RegistrationScreen extends StatefulWidget {
-  const RegistrationScreen({super.key});
+  const RegistrationScreen({required this.authRepository, super.key});
+
+  final AuthRepository authRepository;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -15,6 +22,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
+  bool _isSubmitting = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -111,7 +120,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
-                                  'Demo registration only. Your details are not saved.',
+                                  'Your profile is securely stored with Firebase.',
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     color: Color(0xFF738078),
@@ -265,11 +274,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               ),
             ),
             const SizedBox(height: 19),
+            if (_errorMessage != null) ...[
+              _RegistrationErrorBanner(message: _errorMessage!),
+              const SizedBox(height: 12),
+            ],
             SizedBox(
               height: 53,
               child: FilledButton(
                 key: const ValueKey('registration-submit'),
-                onPressed: _submit,
+                onPressed: _isSubmitting ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF087F68),
                   foregroundColor: Colors.white,
@@ -277,20 +290,29 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Create account',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 21,
+                        height: 21,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Create account',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(width: 9),
+                          Icon(Icons.arrow_forward_rounded, size: 19),
+                        ],
                       ),
-                    ),
-                    SizedBox(width: 9),
-                    Icon(Icons.arrow_forward_rounded, size: 19),
-                  ],
-                ),
               ),
             ),
           ],
@@ -384,14 +406,89 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     return null;
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const AppShell()),
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await widget.authRepository.register(
+        name: _nameController.text,
+        email: _emailController.text,
+        phoneNumber: _phoneController.text,
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const AppShell()),
+        (route) => false,
+      );
+    } on FirebaseAuthException catch (error) {
+      if (mounted) {
+        setState(() => _errorMessage = authErrorMessage(error));
+      }
+    } on RegistrationProfileException catch (error) {
+      if (mounted) {
+        setState(
+          () => _errorMessage = registrationProfileErrorMessage(error),
+        );
+      }
+    } on FirebaseException {
+      if (mounted) {
+        setState(
+          () => _errorMessage =
+              'The registration service is unavailable. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+}
+
+class _RegistrationErrorBanner extends StatelessWidget {
+  const _RegistrationErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFEEEE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF3C9C6)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            color: Color(0xFFAD3832),
+            size: 18,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: Color(0xFF8F302B),
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,10 +1,13 @@
 import 'package:charitysync/app/charity_sync_app.dart';
+import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('splash welcomes users and opens the app', (tester) async {
-    await tester.pumpWidget(const CharitySyncApp());
+    await tester.pumpWidget(
+      const CharitySyncApp(authRepository: _FakeAuthRepository()),
+    );
 
     expect(find.text('CharitySync', findRichText: true), findsOneWidget);
     expect(find.text('Welcome to a\nkinder kind of giving.'), findsOneWidget);
@@ -177,10 +180,33 @@ Future<void> _openApp(WidgetTester tester) async {
 }
 
 Future<void> _openLogin(WidgetTester tester) async {
-  await tester.pumpWidget(const CharitySyncApp());
+  await tester.pumpWidget(
+    const CharitySyncApp(authRepository: _FakeAuthRepository()),
+  );
   await tester.ensureVisible(
     find.byKey(const ValueKey('splash-get-started')),
   );
   await tester.tap(find.byKey(const ValueKey('splash-get-started')));
   await tester.pumpAndSettle();
+}
+
+class _FakeAuthRepository implements AuthRepository {
+  const _FakeAuthRepository();
+
+  @override
+  bool get hasCurrentUser => false;
+
+  @override
+  Future<void> register({
+    required String name,
+    required String email,
+    required String phoneNumber,
+    required String password,
+  }) async {}
+
+  @override
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {}
 }

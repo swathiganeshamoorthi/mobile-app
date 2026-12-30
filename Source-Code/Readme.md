@@ -14,7 +14,7 @@ lib/
     causes/            Cause model, sample data, cause card, donation sheet
     explore/           Cause discovery screen
     home/              Home screen and category filtering
-    auth/              Demo sign-in and account registration
+    auth/              Firebase sign-in, registration, and user profiles
     onboarding/        Welcome splash screen
     profile/           Profile screen
     saved/             Saved causes screen
@@ -29,17 +29,30 @@ The app entry point is `lib/main.dart`; feature code lives under
 
 ## Run locally
 
-Install the Flutter SDK, then from this directory run:
+Install the Flutter SDK and Firebase CLI. Create or select a Firebase project,
+then from this directory run:
 
 ```shell
 flutter create .
+firebase login
+dart pub global activate flutterfire_cli
+flutterfire configure
 flutter pub get
+firebase use --add
+firebase deploy --only firestore:rules
 flutter run
 ```
 
 `flutter create .` generates the Android, iOS, and other platform runner folders
 for platforms enabled in your Flutter installation. The app itself uses only
 Flutter's built-in widgets and icons.
+
+In the Firebase Console, enable **Authentication → Email/Password** and create a
+Cloud Firestore database. `flutterfire configure` connects the generated mobile
+platforms to your Firebase project. The app uses Firebase Authentication for
+sign-in and account creation, and stores each user's name and phone number in
+`users/{uid}`. `firestore.rules` restricts profile access to its signed-in owner;
+deploy these rules before using registration.
 
 Run the widget tests with:
 
