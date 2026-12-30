@@ -15,6 +15,34 @@ class FirebaseDonationRepository implements DonationRepository {
   final FirebaseAuth _auth;
 
   @override
+  Stream<List<DonationPledge>> watchPledgesForAdmin() async* {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'user-not-found',
+        message: 'Sign in with an administrator account to view summaries.',
+      );
+    }
+
+    final token = await user.getIdTokenResult(true);
+    if (token.claims?['admin'] != true) {
+      throw FirebaseAuthException(
+        code: 'admin-required',
+        message: 'Only administrators can view project summaries.',
+      );
+    }
+
+    yield* _firestore
+        .collection('donations')
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map(_pledgeFromDocument)
+              .toList(growable: false),
+        );
+  }
+
+  @override
   Stream<List<DonationPledge>> watchPledges() {
     final user = _auth.currentUser;
     if (user == null) {
@@ -33,21 +61,7 @@ class FirebaseDonationRepository implements DonationRepository {
         .snapshots()
         .map(
           (snapshot) => snapshot.docs
-              .map((document) {
-                final data = document.data();
-                return DonationPledge(
-                  id: document.id,
-                  donorName: data['donorName'] as String,
-                  amountCents: data['amountCents'] as int,
-                  currency: data['currency'] as String,
-                  donationDate: (data['donationDate'] as Timestamp).toDate(),
-                  projectId: data['projectId'] as String,
-                  projectTitle: data['projectTitle'] as String,
-                  projectOrganization: data['projectOrganization'] as String,
-                  projectCategory: data['projectCategory'] as String,
-                  status: data['status'] as String,
-                );
-              })
+              .map(_pledgeFromDocument)
               .toList(growable: false),
         );
   }
@@ -83,4 +97,22 @@ class FirebaseDonationRepository implements DonationRepository {
       'status': 'pledged',
     });
   }
+}
+
+DonationPledge _pledgeFromDocument(
+  QueryDocumentSnapshot<Map<String, dynamic>> document,
+) {
+  final data = document.data();
+  return DonationPledge(
+    id: document.id,
+    donorName: data['donorName'] as String,
+    amountCents: data['amountCents'] as int,
+    currency: data['currency'] as String,
+    donationDate: (data['donationDate'] as Timestamp).toDate(),
+    projectId: data['projectId'] as String,
+    projectTitle: data['projectTitle'] as String,
+    projectOrganization: data['projectOrganization'] as String,
+    projectCategory: data['projectCategory'] as String,
+    status: data['status'] as String,
+  );
 }

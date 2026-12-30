@@ -60,6 +60,7 @@ class _AppShellState extends State<AppShell> {
             ProfileScreen(
               authRepository: widget.authRepository,
               projectRepository: widget.projectRepository,
+              donationRepository: widget.donationRepository,
               expenseRepository: widget.expenseRepository,
               onSignedOut: () {
                 Navigator.of(context).pushNamedAndRemoveUntil(

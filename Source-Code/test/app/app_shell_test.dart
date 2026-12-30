@@ -6,8 +6,8 @@ import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
 import 'package:charitysync/features/donations/domain/donation_pledge.dart';
 import 'package:charitysync/features/donations/domain/donation_repository.dart';
-import 'package:charitysync/features/expenses/domain/expense_repository.dart';
 import 'package:charitysync/features/expenses/domain/expense_entry.dart';
+import 'package:charitysync/features/expenses/domain/expense_repository.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -316,6 +316,10 @@ void main() {
       find.byKey(const ValueKey('admin-expense-history-open')),
       findsNothing,
     );
+    expect(
+      find.byKey(const ValueKey('admin-project-summary-open')),
+      findsNothing,
+    );
 
     await tester.ensureVisible(find.byKey(const ValueKey('profile-logout')));
     await tester.tap(find.byKey(const ValueKey('profile-logout')));
@@ -511,6 +515,70 @@ void main() {
     );
   });
 
+  testWidgets('administrators can view donation and expense totals', (
+    tester,
+  ) async {
+    final donationRepository = _FakeDonationRepository()
+      ..pledges.add(
+        DonationPledge(
+          id: 'pledge-summary',
+          donorName: 'Sam Neighbor',
+          amountCents: 3050,
+          currency: 'USD',
+          donationDate: DateTime(2026, 12, 20),
+          projectId: 'garden',
+          projectTitle: 'Community garden supplies',
+          projectOrganization: 'Neighbors Grow',
+          projectCategory: 'Community',
+          status: 'pledged',
+        ),
+      );
+    final expenseRepository = _FakeExpenseRepository()
+      ..expenses.add(
+        ExpenseEntry(
+          id: 'expense-summary',
+          projectId: 'garden',
+          projectTitle: 'Community garden supplies',
+          amountCents: 825,
+          currency: 'USD',
+          expenseDate: DateTime(2026, 12, 21),
+          vendor: 'Greenway Supplies',
+          description: 'Soil and tools',
+        ),
+      );
+    await _openLogin(
+      tester,
+      repository: _FakeAuthRepository(isAdmin: true),
+      donationRepository: donationRepository,
+      expenseRepository: expenseRepository,
+    );
+    await _signIn(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-project-summary-open')),
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-project-summary-open')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Project summary'), findsOneWidget);
+    expect(find.text('Total pledged'), findsOneWidget);
+    expect(find.text('USD 30.50'), findsOneWidget);
+    expect(find.text('Total expenses'), findsOneWidget);
+    expect(find.text('USD 8.25'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text('Community garden supplies'), findsOneWidget);
+    expect(find.text('USD 30.50'), findsNWidgets(2));
+    expect(find.text('USD 8.25'), findsNWidgets(2));
+    expect(
+      find.text(
+        'Pledges are saved intentions; no payments have been processed.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('home dashboard adapts from a mobile list to a wide grid', (
     tester,
   ) async {
@@ -667,6 +735,11 @@ class _FakeDonationRepository implements DonationRepository {
 
   @override
   Stream<List<DonationPledge>> watchPledges() async* {
+    yield List.unmodifiable(pledges);
+  }
+
+  @override
+  Stream<List<DonationPledge>> watchPledgesForAdmin() async* {
     yield List.unmodifiable(pledges);
   }
 

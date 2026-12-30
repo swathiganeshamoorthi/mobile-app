@@ -16,7 +16,7 @@ lib/
     causes/            Cause model, sample data, cause card
     donations/         Donation pledges, Firestore history, and form
     expenses/          Admin expense entry and Firestore expense history
-    projects/          Donation projects and admin project creation
+    projects/          Donation projects, admin creation, and summaries
       data/             Firebase project repository
       domain/           Project repository contract
       presentation/     Public project browsing and admin form
@@ -62,12 +62,14 @@ sign-in and account creation, and stores each user's name and phone number in
 publishes administrator-created projects in the `projects` collection, and
 restricts project creation to administrators. Donation pledges are saved in
 `donations` with the signed-in user as owner; only that user can read their
-pledges. The Firestore index sorts pledge history by date for the signed-in
-owner. Administrators can record project expenses and review them in expense
-history; expense records are restricted to administrators and cannot be
+pledges. Administrators can read all pledge records for project financial
+summaries; other signed-in users can read only their own pledges. The Firestore
+index sorts personal pledge history by date. Administrators can record project
+expenses, review expense history, and view combined pledged and expense totals
+by project. Expense records are restricted to administrators and cannot be
 modified or deleted from the app. Deploy the rules and index before using
-registration, project administration, expenses, the donation form, or donation
-history.
+registration, project administration, expenses, the donation form, donation
+history, or project summaries.
 
 Project creation requires the Firebase custom claim `admin: true`. Assign the
 claim only from a trusted server or administrator environment using the Firebase

@@ -2,11 +2,13 @@ import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:charitysync/features/auth/presentation/auth_error_message.dart';
+import 'package:charitysync/features/donations/domain/donation_repository.dart';
 import 'package:charitysync/features/expenses/domain/expense_repository.dart';
 import 'package:charitysync/features/expenses/presentation/admin_expense_create_screen.dart';
 import 'package:charitysync/features/expenses/presentation/expense_history_screen.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:charitysync/features/projects/presentation/admin_project_create_screen.dart';
+import 'package:charitysync/features/projects/presentation/project_summary_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +17,7 @@ class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     required this.authRepository,
     required this.projectRepository,
+    required this.donationRepository,
     required this.expenseRepository,
     required this.onSignedOut,
     super.key,
@@ -22,6 +25,7 @@ class ProfileScreen extends StatefulWidget {
 
   final AuthRepository authRepository;
   final ProjectRepository projectRepository;
+  final DonationRepository donationRepository;
   final ExpenseRepository expenseRepository;
   final VoidCallback onSignedOut;
 
@@ -398,6 +402,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
               icon: const Icon(Icons.history_rounded),
               label: const Text('View expense history'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.primary,
+                backgroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+                side: const BorderSide(color: Color(0xFFDCE7F8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                textStyle: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('admin-project-summary-open'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ProjectSummaryScreen(
+                      authRepository: widget.authRepository,
+                      donationRepository: widget.donationRepository,
+                      expenseRepository: widget.expenseRepository,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.analytics_outlined),
+              label: const Text('View project summary'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppTheme.primary,
                 backgroundColor: Colors.white,
