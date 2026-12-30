@@ -4,6 +4,7 @@ import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:charitysync/features/auth/presentation/auth_error_message.dart';
 import 'package:charitysync/features/expenses/domain/expense_repository.dart';
 import 'package:charitysync/features/expenses/presentation/admin_expense_create_screen.dart';
+import 'package:charitysync/features/expenses/presentation/expense_history_screen.dart';
 import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:charitysync/features/projects/presentation/admin_project_create_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -371,6 +372,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
               icon: const Icon(Icons.receipt_long_outlined),
               label: const Text('Record an expense'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.primary,
+                backgroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+                side: const BorderSide(color: Color(0xFFDCE7F8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                textStyle: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('admin-expense-history-open'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ExpenseHistoryScreen(
+                      authRepository: widget.authRepository,
+                      expenseRepository: widget.expenseRepository,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.history_rounded),
+              label: const Text('View expense history'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppTheme.primary,
                 backgroundColor: Colors.white,
