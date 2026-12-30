@@ -1,4 +1,4 @@
-import 'package:charitysync/main.dart';
+import 'package:charitysync/app/charity_sync_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

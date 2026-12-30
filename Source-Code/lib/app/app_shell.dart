@@ -1,0 +1,79 @@
+import 'package:charitysync/features/explore/presentation/explore_screen.dart';
+import 'package:charitysync/features/home/presentation/home_screen.dart';
+import 'package:charitysync/features/profile/presentation/profile_screen.dart';
+import 'package:charitysync/features/saved/presentation/saved_screen.dart';
+import 'package:flutter/material.dart';
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  int _selectedTab = 0;
+  final Set<String> _savedCauseIds = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: IndexedStack(
+          index: _selectedTab,
+          children: [
+            HomeScreen(
+              savedCauseIds: _savedCauseIds,
+              onSaveCause: _toggleSavedCause,
+            ),
+            ExploreScreen(
+              savedCauseIds: _savedCauseIds,
+              onSaveCause: _toggleSavedCause,
+            ),
+            SavedScreen(
+              savedCauseIds: _savedCauseIds,
+              onSaveCause: _toggleSavedCause,
+            ),
+            const ProfileScreen(),
+          ],
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedTab,
+        onDestinationSelected: (index) {
+          setState(() => _selectedTab = index);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.explore_outlined),
+            selectedIcon: Icon(Icons.explore_rounded),
+            label: 'Explore',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bookmark_border_rounded),
+            selectedIcon: Icon(Icons.bookmark_rounded),
+            label: 'Saved',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _toggleSavedCause(String causeId) {
+    setState(() {
+      if (!_savedCauseIds.add(causeId)) {
+        _savedCauseIds.remove(causeId);
+      }
+    });
+  }
+}
