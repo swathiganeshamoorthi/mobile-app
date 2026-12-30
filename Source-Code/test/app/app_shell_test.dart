@@ -62,6 +62,64 @@ void main() {
     );
   });
 
+  testWidgets('registration validates all fields and completes demo flow', (
+    tester,
+  ) async {
+    await _openLogin(tester);
+
+    await tester.ensureVisible(find.text('Create account'));
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Be part of\nthe good.'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('registration-submit')),
+    );
+    await tester.tap(find.byKey(const ValueKey('registration-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter your name'), findsOneWidget);
+    expect(find.text('Enter your email address'), findsOneWidget);
+    expect(find.text('Enter your phone number'), findsOneWidget);
+    expect(find.text('Enter your password'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('registration-name')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('registration-name')),
+      'Sam Neighbor',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('registration-email')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('registration-email')),
+      'sam@example.org',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('registration-phone')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('registration-phone')),
+      '202-555-0100',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('registration-password')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('registration-password')),
+      'kindness123',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('registration-submit')),
+    );
+    await tester.tap(find.byKey(const ValueKey('registration-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Small acts, big impact.'), findsOneWidget);
+  });
+
   testWidgets('home screen filters causes by category and search', (
     tester,
   ) async {

@@ -1,4 +1,5 @@
 import 'package:charitysync/app/app_shell.dart';
+import 'package:charitysync/features/auth/presentation/registration_screen.dart';
 import 'package:flutter/material.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -81,6 +82,37 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 31),
                           _buildLoginForm(context),
+                          const SizedBox(height: 13),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'New to CharitySync?',
+                                style: TextStyle(
+                                  color: Color(0xFF63736A),
+                                  fontSize: 13,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const RegistrationScreen(),
+                                    ),
+                                  );
+                                },
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF087F68),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                child: const Text(
+                                  'Create account',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ],
+                          ),
                           const SizedBox(height: 19),
                           const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
