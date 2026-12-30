@@ -1,5 +1,5 @@
-import 'package:charitysync/app/app_shell.dart';
 import 'package:charitysync/app/theme/app_theme.dart';
+import 'package:charitysync/features/onboarding/presentation/splash_screen.dart';
 import 'package:flutter/material.dart';
 
 class CharitySyncApp extends StatelessWidget {
@@ -11,7 +11,7 @@ class CharitySyncApp extends StatelessWidget {
       title: 'CharitySync',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const AppShell(),
+      home: const SplashScreen(),
     );
   }
 }

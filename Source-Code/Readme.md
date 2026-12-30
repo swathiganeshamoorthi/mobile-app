@@ -14,6 +14,7 @@ lib/
     causes/            Cause model, sample data, cause card, donation sheet
     explore/           Cause discovery screen
     home/              Home screen and category filtering
+    onboarding/        Welcome splash screen
     profile/           Profile screen
     saved/             Saved causes screen
   main.dart            Application entry point
