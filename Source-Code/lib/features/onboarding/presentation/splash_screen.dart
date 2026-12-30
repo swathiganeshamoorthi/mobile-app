@@ -1,11 +1,17 @@
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/presentation/login_screen.dart';
+import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:flutter/material.dart';
 
 class SplashScreen extends StatelessWidget {
-  const SplashScreen({required this.authRepository, super.key});
+  const SplashScreen({
+    required this.authRepository,
+    required this.projectRepository,
+    super.key,
+  });
 
   final AuthRepository authRepository;
+  final ProjectRepository projectRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +140,7 @@ class SplashScreen extends StatelessWidget {
                                       MaterialPageRoute<void>(
                                         builder: (_) => LoginScreen(
                                           authRepository: authRepository,
+                                          projectRepository: projectRepository,
                                         ),
                                       ),
                                     );

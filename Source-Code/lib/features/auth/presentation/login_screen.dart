@@ -3,14 +3,20 @@ import 'package:charitysync/features/auth/data/firebase_auth_repository.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/presentation/auth_error_message.dart';
 import 'package:charitysync/features/auth/presentation/registration_screen.dart';
+import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({required this.authRepository, super.key});
+  const LoginScreen({
+    required this.authRepository,
+    required this.projectRepository,
+    super.key,
+  });
 
   final AuthRepository authRepository;
+  final ProjectRepository projectRepository;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -110,6 +116,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                           RegistrationScreen(
                                             authRepository:
                                                 widget.authRepository,
+                                            projectRepository:
+                                                widget.projectRepository,
                                           ),
                                     ),
                                   );
@@ -390,7 +398,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) => AppShell(authRepository: widget.authRepository),
+          builder: (_) => AppShell(
+            authRepository: widget.authRepository,
+            projectRepository: widget.projectRepository,
+          ),
         ),
         (route) => false,
       );

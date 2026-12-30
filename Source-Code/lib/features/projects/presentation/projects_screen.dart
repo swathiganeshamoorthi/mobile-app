@@ -3,6 +3,7 @@ import 'package:charitysync/core/widgets/empty_state.dart';
 import 'package:charitysync/features/causes/data/sample_causes.dart';
 import 'package:charitysync/features/causes/domain/cause.dart';
 import 'package:charitysync/features/causes/presentation/widgets/cause_card.dart';
+import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:flutter/material.dart';
 
 const _projectCategories = <String>[
@@ -15,11 +16,13 @@ const _projectCategories = <String>[
 
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({
+    required this.projectRepository,
     required this.savedCauseIds,
     required this.onSaveCause,
     super.key,
   });
 
+  final ProjectRepository projectRepository;
   final Set<String> savedCauseIds;
   final ValueChanged<String> onSaveCause;
 
@@ -29,11 +32,26 @@ class ProjectsScreen extends StatefulWidget {
 
 class _ProjectsScreenState extends State<ProjectsScreen> {
   final _searchController = TextEditingController();
+  late Stream<List<Cause>> _projectsStream;
   String _query = '';
   String _selectedCategory = 'All';
 
-  List<Cause> get _filteredProjects {
-    return sampleCauses.where((cause) {
+  @override
+  void initState() {
+    super.initState();
+    _projectsStream = widget.projectRepository.watchAvailableProjects();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProjectsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.projectRepository != widget.projectRepository) {
+      _projectsStream = widget.projectRepository.watchAvailableProjects();
+    }
+  }
+
+  List<Cause> _filterProjects(List<Cause> projects) {
+    return projects.where((cause) {
       final matchesCategory =
           _selectedCategory == 'All' || cause.category == _selectedCategory;
       final searchText =
@@ -51,6 +69,29 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder<List<Cause>>(
+      stream: _projectsStream,
+      builder: (context, snapshot) {
+        final availableProjects = [
+          ...sampleCauses,
+          ...?snapshot.data,
+        ];
+        final filteredProjects = _filterProjects(availableProjects);
+
+        return _buildProjectLayout(
+          context,
+          filteredProjects,
+          hasLoadError: snapshot.hasError,
+        );
+      },
+    );
+  }
+
+  Widget _buildProjectLayout(
+    BuildContext context,
+    List<Cause> filteredProjects, {
+    required bool hasLoadError,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final contentWidth =
@@ -171,7 +212,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              '${_filteredProjects.length} available',
+                              '${filteredProjects.length} available',
                               style: const TextStyle(
                                 color: AppTheme.navy,
                                 fontSize: 11,
@@ -215,10 +256,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           },
                         ),
                       ),
+                      if (hasLoadError) ...[
+                        const SizedBox(height: 14),
+                        const _ProjectLoadNotice(),
+                      ],
                     ]),
                   ),
                 ),
-                if (_filteredProjects.isEmpty)
+                if (filteredProjects.isEmpty)
                   const SliverPadding(
                     padding: EdgeInsets.symmetric(horizontal: 20),
                     sliver: SliverToBoxAdapter(
@@ -239,8 +284,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     sliver: isWide
                         ? SliverGrid(
                             delegate: SliverChildBuilderDelegate(
-                              (context, index) => _projectCard(index),
-                              childCount: _filteredProjects.length,
+                              (context, index) =>
+                                  _projectCard(filteredProjects[index]),
+                              childCount: filteredProjects.length,
                             ),
                             gridDelegate:
                                 const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -254,9 +300,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                             delegate: SliverChildBuilderDelegate(
                               (context, index) => Padding(
                                 padding: const EdgeInsets.only(bottom: 14),
-                                child: _projectCard(index),
+                                child: _projectCard(filteredProjects[index]),
                               ),
-                              childCount: _filteredProjects.length,
+                              childCount: filteredProjects.length,
                             ),
                           ),
                   ),
@@ -268,12 +314,47 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     );
   }
 
-  Widget _projectCard(int index) {
-    final project = _filteredProjects[index];
+  Widget _projectCard(Cause project) {
     return CauseCard(
       cause: project,
       isSaved: widget.savedCauseIds.contains(project.id),
       onSave: () => widget.onSaveCause(project.id),
+    );
+  }
+}
+
+class _ProjectLoadNotice extends StatelessWidget {
+  const _ProjectLoadNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF6E5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF4E0B8)),
+      ),
+      child: const Row(
+        children: [
+          Icon(
+            Icons.cloud_off_rounded,
+            color: Color(0xFF95651B),
+            size: 18,
+          ),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Could not load community-created projects. Showing featured projects.',
+              style: TextStyle(
+                color: Color(0xFF765315),
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

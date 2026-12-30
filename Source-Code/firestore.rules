@@ -28,5 +28,61 @@ service cloud.firestore {
         && request.resource.data.phoneNumber is string
         && request.resource.data.createdAt is timestamp;
     }
+
+    match /projects/{projectId} {
+      allow read: if resource.data.status == 'active';
+
+      allow create: if request.auth != null
+        && request.auth.token.admin == true
+        && request.resource.data.keys().hasOnly([
+          'title',
+          'organization',
+          'category',
+          'description',
+          'goal',
+          'raised',
+          'daysLeft',
+          'status',
+          'createdBy',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'title',
+          'organization',
+          'category',
+          'description',
+          'goal',
+          'raised',
+          'daysLeft',
+          'status',
+          'createdBy',
+          'createdAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.organization is string
+        && request.resource.data.organization.size() >= 2
+        && request.resource.data.organization.size() <= 100
+        && request.resource.data.category in [
+          'Education',
+          'Environment',
+          'Community',
+          'Animals'
+        ]
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.description.size() <= 1000
+        && request.resource.data.goal is int
+        && request.resource.data.goal > 0
+        && request.resource.data.goal <= 1000000000
+        && request.resource.data.raised == 0
+        && request.resource.data.daysLeft is int
+        && request.resource.data.daysLeft >= 1
+        && request.resource.data.daysLeft <= 365
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp;
+    }
   }
 }

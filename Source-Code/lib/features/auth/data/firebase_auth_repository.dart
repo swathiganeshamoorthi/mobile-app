@@ -18,6 +18,14 @@ class FirebaseAuthRepository implements AuthRepository {
   bool get hasCurrentUser => _auth.currentUser != null;
 
   @override
+  Future<bool> isCurrentUserAdmin() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    final token = await user.getIdTokenResult(true);
+    return token.claims?['admin'] == true;
+  }
+
+  @override
   Future<UserProfile> getCurrentUserProfile() async {
     final user = _auth.currentUser;
     if (user == null) {

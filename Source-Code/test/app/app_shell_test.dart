@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:charitysync/app/charity_sync_app.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/domain/user_profile.dart';
+import 'package:charitysync/features/causes/domain/cause.dart';
+import 'package:charitysync/features/projects/domain/project_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('splash welcomes users and opens the app', (tester) async {
     await tester.pumpWidget(
-      CharitySyncApp(authRepository: _FakeAuthRepository()),
+      CharitySyncApp(
+        authRepository: _FakeAuthRepository(),
+        projectRepository: _FakeProjectRepository(),
+      ),
     );
 
     expect(find.text('CharitySync', findRichText: true), findsOneWidget);
@@ -208,7 +215,9 @@ void main() {
     expect(find.text('Sam Neighbor'), findsNWidgets(2));
     expect(find.text('sam@example.org'), findsNWidgets(2));
     expect(find.text('202-555-0100'), findsOneWidget);
+    expect(find.byKey(const ValueKey('admin-projects-open')), findsNothing);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('profile-logout')));
     await tester.tap(find.byKey(const ValueKey('profile-logout')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('profile-confirm-logout')));
@@ -216,6 +225,69 @@ void main() {
 
     expect(repository.hasCurrentUser, isFalse);
     expect(find.text('Welcome to a\nkinder kind of giving.'), findsOneWidget);
+  });
+
+  testWidgets('administrators can publish a donation project', (tester) async {
+    final authRepository = _FakeAuthRepository(isAdmin: true);
+    final projectRepository = _FakeProjectRepository();
+    addTearDown(projectRepository.dispose);
+    await _openLogin(
+      tester,
+      repository: authRepository,
+      projectRepository: projectRepository,
+    );
+
+    await _signIn(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-projects-open')),
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-projects-open')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create a project'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-project-title')),
+      'Books for local readers',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-project-organization')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-project-organization')),
+      'Reading Together',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-project-description')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-project-description')),
+      'Provide books and learning kits to students in our neighborhood.',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-project-goal')),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-project-goal')),
+      '5000',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('admin-project-submit')),
+    );
+    await tester.tap(find.byKey(const ValueKey('admin-project-submit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      projectRepository.lastCreatedProject?.title,
+      'Books for local readers',
+    );
+    expect(projectRepository.lastCreatedProject?.goal, 5000);
+    expect(projectRepository.lastCreatedProject?.raised, 0);
+
+    await tester.tap(find.text('Projects'));
+    await tester.pumpAndSettle();
+    expect(find.text('Books for local readers'), findsOneWidget);
   });
 
   testWidgets('home dashboard adapts from a mobile list to a wide grid', (
@@ -238,6 +310,10 @@ void main() {
 
 Future<void> _openApp(WidgetTester tester) async {
   await _openLogin(tester);
+  await _signIn(tester);
+}
+
+Future<void> _signIn(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(const ValueKey('login-email')));
   await tester.enterText(
     find.byKey(const ValueKey('login-email')),
@@ -256,9 +332,13 @@ Future<void> _openApp(WidgetTester tester) async {
 Future<void> _openLogin(
   WidgetTester tester, {
   _FakeAuthRepository? repository,
+  _FakeProjectRepository? projectRepository,
 }) async {
   await tester.pumpWidget(
-    CharitySyncApp(authRepository: repository ?? _FakeAuthRepository()),
+    CharitySyncApp(
+      authRepository: repository ?? _FakeAuthRepository(),
+      projectRepository: projectRepository ?? _FakeProjectRepository(),
+    ),
   );
   await tester.ensureVisible(
     find.byKey(const ValueKey('splash-get-started')),
@@ -268,10 +348,16 @@ Future<void> _openLogin(
 }
 
 class _FakeAuthRepository implements AuthRepository {
+  _FakeAuthRepository({this.isAdmin = false});
+
+  final bool isAdmin;
   bool _isSignedIn = false;
 
   @override
   bool get hasCurrentUser => _isSignedIn;
+
+  @override
+  Future<bool> isCurrentUserAdmin() async => isAdmin;
 
   @override
   Future<UserProfile> getCurrentUserProfile() async {
@@ -304,4 +390,45 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     _isSignedIn = false;
   }
+}
+
+class _FakeProjectRepository implements ProjectRepository {
+  final _projectsController = StreamController<List<Cause>>.broadcast();
+  final List<Cause> _createdProjects = [];
+
+  Cause? get lastCreatedProject =>
+      _createdProjects.isEmpty ? null : _createdProjects.last;
+
+  @override
+  Stream<List<Cause>> watchAvailableProjects() async* {
+    yield List.unmodifiable(_createdProjects);
+    yield* _projectsController.stream;
+  }
+
+  @override
+  Future<void> createProject({
+    required String title,
+    required String organization,
+    required String category,
+    required String description,
+    required int goal,
+    required int daysLeft,
+  }) async {
+    final project = Cause(
+      id: 'created-${_createdProjects.length}',
+      title: title,
+      organization: organization,
+      category: category,
+      description: description,
+      goal: goal,
+      raised: 0,
+      daysLeft: daysLeft,
+      icon: Icons.volunteer_activism_rounded,
+      color: const Color(0xFFEAF2FF),
+    );
+    _createdProjects.add(project);
+    _projectsController.add(List.unmodifiable(_createdProjects));
+  }
+
+  Future<void> dispose() => _projectsController.close();
 }

@@ -13,7 +13,10 @@ lib/
   core/                Shared utilities and reusable widgets
   features/
     causes/            Cause model, sample data, cause card, donation sheet
-    projects/          Available donation projects and category filters
+    projects/          Donation projects and admin project creation
+      data/             Firebase project repository
+      domain/           Project repository contract
+      presentation/     Public project browsing and admin form
     home/              Home screen and category filtering
     auth/              Firebase sign-in, registration, and user profiles
     onboarding/        Welcome splash screen
@@ -52,8 +55,23 @@ In the Firebase Console, enable **Authentication → Email/Password** and create
 Cloud Firestore database. `flutterfire configure` connects the generated mobile
 platforms to your Firebase project. The app uses Firebase Authentication for
 sign-in and account creation, and stores each user's name and phone number in
-`users/{uid}`. `firestore.rules` restricts profile access to its signed-in owner;
-deploy these rules before using registration.
+`users/{uid}`. `firestore.rules` restricts profile access to its signed-in owner,
+publishes administrator-created projects in the `projects` collection, and
+restricts project creation to administrators; deploy these rules before using
+registration or project administration.
+
+Project creation requires the Firebase custom claim `admin: true`. Assign the
+claim only from a trusted server or administrator environment using the Firebase
+Admin SDK; never grant it from the mobile app. For example, in a trusted Node.js
+Admin SDK environment:
+
+```javascript
+await getAuth().setCustomUserClaims(uid, { admin: true });
+```
+
+After granting the claim, have the administrator sign out and back in so Firebase
+refreshes the ID token. Firestore rules independently enforce the admin claim for
+project creation; regular signed-in users cannot create or modify projects.
 
 Run the widget tests with:
 

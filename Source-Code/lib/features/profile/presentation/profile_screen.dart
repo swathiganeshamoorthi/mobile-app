@@ -2,6 +2,8 @@ import 'package:charitysync/app/theme/app_theme.dart';
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
 import 'package:charitysync/features/auth/domain/user_profile.dart';
 import 'package:charitysync/features/auth/presentation/auth_error_message.dart';
+import 'package:charitysync/features/projects/domain/project_repository.dart';
+import 'package:charitysync/features/projects/presentation/admin_project_create_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -9,11 +11,13 @@ import 'package:flutter/material.dart';
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     required this.authRepository,
+    required this.projectRepository,
     required this.onSignedOut,
     super.key,
   });
 
   final AuthRepository authRepository;
+  final ProjectRepository projectRepository;
   final VoidCallback onSignedOut;
 
   @override
@@ -22,6 +26,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late Future<UserProfile> _profileFuture;
+  late Future<bool> _adminFuture;
   bool _isSigningOut = false;
   String? _signOutError;
 
@@ -29,6 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _profileFuture = widget.authRepository.getCurrentUserProfile();
+    _adminFuture = widget.authRepository.isCurrentUserAdmin();
   }
 
   @override
@@ -235,6 +241,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 18),
+        _adminTools(),
         if (_signOutError != null) ...[
           const SizedBox(height: 18),
           _ProfileErrorBanner(message: _signOutError!),
@@ -263,6 +271,84 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _adminTools() {
+    return FutureBuilder<bool>(
+      future: _adminFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const _AdminStatusNotice(
+            message: 'Administrator access could not be verified.',
+          );
+        }
+        if (snapshot.data != true) return const SizedBox.shrink();
+
+        return Container(
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFDCE7F8)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppTheme.paleBlue,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.admin_panel_settings_rounded,
+                  color: AppTheme.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Administration',
+                      style: TextStyle(
+                        color: AppTheme.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Create a donation project',
+                      style: TextStyle(
+                        color: AppTheme.mutedInk,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('admin-projects-open'),
+                tooltip: 'Create a project',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AdminProjectCreateScreen(
+                        authRepository: widget.authRepository,
+                        projectRepository: widget.projectRepository,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.arrow_forward_rounded),
+                color: AppTheme.primary,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -324,6 +410,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() {
       _signOutError = null;
       _profileFuture = widget.authRepository.getCurrentUserProfile();
+      _adminFuture = widget.authRepository.isCurrentUserAdmin();
     });
   }
 }
@@ -469,5 +556,25 @@ class _ProfileErrorBanner extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  class _AdminStatusNotice extends StatelessWidget {
+    const _AdminStatusNotice({required this.message});
+
+    final String message;
+
+    @override
+    Widget build(BuildContext context) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Text(
+          message,
+          style: const TextStyle(
+            color: AppTheme.mutedInk,
+            fontSize: 12,
+          ),
+        ),
+      );
+    }
   }
 }
