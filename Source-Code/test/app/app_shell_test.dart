@@ -162,6 +162,28 @@ void main() {
     expect(find.text('School kits for every child'), findsOneWidget);
   });
 
+  testWidgets('projects page lists available causes and filters categories', (
+    tester,
+  ) async {
+    await _openApp(tester);
+
+    await tester.tap(find.text('Projects'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Donation projects'), findsOneWidget);
+    expect(find.text('Open projects'), findsOneWidget);
+    expect(find.text('4 available'), findsOneWidget);
+    expect(find.text('School kits for every child'), findsOneWidget);
+    expect(find.text('Care for rescued companions'), findsOneWidget);
+
+    await tester.tap(find.text('Animals'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 available'), findsOneWidget);
+    expect(find.text('Care for rescued companions'), findsOneWidget);
+    expect(find.text('School kits for every child'), findsNothing);
+  });
+
   testWidgets('profile shows account details and logs the user out', (
     tester,
   ) async {

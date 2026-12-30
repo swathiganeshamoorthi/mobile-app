@@ -1,6 +1,6 @@
 import 'package:charitysync/features/auth/domain/auth_repository.dart';
-import 'package:charitysync/features/explore/presentation/explore_screen.dart';
 import 'package:charitysync/features/home/presentation/home_screen.dart';
+import 'package:charitysync/features/projects/presentation/projects_screen.dart';
 import 'package:charitysync/features/profile/presentation/profile_screen.dart';
 import 'package:charitysync/features/saved/presentation/saved_screen.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +29,7 @@ class _AppShellState extends State<AppShell> {
               savedCauseIds: _savedCauseIds,
               onSaveCause: _toggleSavedCause,
             ),
-            ExploreScreen(
+            ProjectsScreen(
               savedCauseIds: _savedCauseIds,
               onSaveCause: _toggleSavedCause,
             ),
@@ -62,8 +62,8 @@ class _AppShellState extends State<AppShell> {
           ),
           NavigationDestination(
             icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore_rounded),
-            label: 'Explore',
+            selectedIcon: Icon(Icons.volunteer_activism_rounded),
+            label: 'Projects',
           ),
           NavigationDestination(
             icon: Icon(Icons.bookmark_border_rounded),

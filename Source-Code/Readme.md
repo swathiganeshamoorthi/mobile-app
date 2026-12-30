@@ -13,7 +13,7 @@ lib/
   core/                Shared utilities and reusable widgets
   features/
     causes/            Cause model, sample data, cause card, donation sheet
-    explore/           Cause discovery screen
+    projects/          Available donation projects and category filters
     home/              Home screen and category filtering
     auth/              Firebase sign-in, registration, and user profiles
     onboarding/        Welcome splash screen
