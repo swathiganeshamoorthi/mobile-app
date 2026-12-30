@@ -15,13 +15,13 @@ class FirebaseDonationRepository implements DonationRepository {
   final FirebaseAuth _auth;
 
   @override
-  Stream<List<DonationPledge>> watchMyPledges() {
+  Stream<List<DonationPledge>> watchPledges() {
     final user = _auth.currentUser;
     if (user == null) {
-      return Stream.error(
+      return Stream<List<DonationPledge>>.error(
         FirebaseAuthException(
           code: 'user-not-found',
-          message: 'Sign in to view donation history.',
+          message: 'Sign in before viewing donation history.',
         ),
       );
     }
@@ -29,13 +29,27 @@ class FirebaseDonationRepository implements DonationRepository {
     return _firestore
         .collection('donations')
         .where('createdBy', isEqualTo: user.uid)
+        .orderBy('donationDate', descending: true)
         .snapshots()
-        .map((snapshot) {
-      final pledges = snapshot.docs.map(_pledgeFromDocument).toList()
-        ..sort((first, second) =>
-            second.donationDate.compareTo(first.donationDate));
-      return List.unmodifiable(pledges);
-    });
+        .map(
+          (snapshot) => snapshot.docs
+              .map((document) {
+                final data = document.data();
+                return DonationPledge(
+                  id: document.id,
+                  donorName: data['donorName'] as String,
+                  amountCents: data['amountCents'] as int,
+                  currency: data['currency'] as String,
+                  donationDate: (data['donationDate'] as Timestamp).toDate(),
+                  projectId: data['projectId'] as String,
+                  projectTitle: data['projectTitle'] as String,
+                  projectOrganization: data['projectOrganization'] as String,
+                  projectCategory: data['projectCategory'] as String,
+                  status: data['status'] as String,
+                );
+              })
+              .toList(growable: false),
+        );
   }
 
   @override
@@ -68,39 +82,5 @@ class FirebaseDonationRepository implements DonationRepository {
       'createdAt': FieldValue.serverTimestamp(),
       'status': 'pledged',
     });
-  }
-
-  DonationPledge _pledgeFromDocument(
-    QueryDocumentSnapshot<Map<String, dynamic>> document,
-  ) {
-    final data = document.data();
-    final donationDate = data['donationDate'];
-    final amountCents = data['amountCents'];
-    if (donationDate is! Timestamp || amountCents is! int) {
-      throw FormatException('Donation record ${document.id} is invalid.');
-    }
-
-    String requiredString(String key) {
-      final value = data[key];
-      if (value is! String) {
-        throw FormatException(
-          'Donation record ${document.id} has an invalid $key.',
-        );
-      }
-      return value;
-    }
-
-    return DonationPledge(
-      id: document.id,
-      donorName: requiredString('donorName'),
-      amountCents: amountCents,
-      currency: requiredString('currency'),
-      donationDate: donationDate.toDate(),
-      projectId: requiredString('projectId'),
-      projectTitle: requiredString('projectTitle'),
-      projectOrganization: requiredString('projectOrganization'),
-      projectCategory: requiredString('projectCategory'),
-      status: requiredString('status'),
-    );
   }
 }

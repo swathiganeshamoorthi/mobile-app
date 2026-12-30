@@ -22,7 +22,7 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen> {
   @override
   void initState() {
     super.initState();
-    _pledgesStream = widget.donationRepository.watchMyPledges();
+    _pledgesStream = widget.donationRepository.watchPledges();
   }
 
   @override
@@ -38,35 +38,7 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen> {
             child: StreamBuilder<List<DonationPledge>>(
               stream: _pledgesStream,
               builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return _HistoryMessage(
-                    icon: Icons.cloud_off_rounded,
-                    title: 'Could not load donation history',
-                    message:
-                        'Sign in again or check your connection, then retry.',
-                    actionLabel: 'Try again',
-                    onAction: _reload,
-                  );
-                }
-
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      color: AppTheme.primary,
-                    ),
-                  );
-                }
-
                 final pledges = snapshot.data ?? const <DonationPledge>[];
-                if (pledges.isEmpty) {
-                  return const _HistoryMessage(
-                    icon: Icons.volunteer_activism_outlined,
-                    title: 'No pledges yet',
-                    message:
-                        'Pledges you save for a project will appear here.',
-                  );
-                }
-
                 final totalCents = pledges.fold<int>(
                   0,
                   (total, pledge) => total + pledge.amountCents,
@@ -75,6 +47,16 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen> {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(22, 24, 22, 32),
                   children: [
+                    const Text(
+                      'YOUR GIVING',
+                      style: TextStyle(
+                        color: AppTheme.mutedInk,
+                        fontSize: 11,
+                        letterSpacing: 1.3,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
                     Text(
                       'Donation history',
                       style:
@@ -83,44 +65,47 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen> {
                                 fontWeight: FontWeight.w800,
                               ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 7),
                     const Text(
-                      'Your saved donation pledges',
+                      'Review the pledges you have saved. These are not processed payments.',
                       style: TextStyle(
                         color: AppTheme.mutedInk,
                         fontSize: 13,
+                        height: 1.4,
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _HistorySummary(
-                      pledgeCount: pledges.length,
-                      totalCents: totalCents,
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Recent pledges',
-                      style: TextStyle(
-                        color: AppTheme.ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                    if (snapshot.hasError)
+                      _HistoryError(onRetry: _reload)
+                    else if (snapshot.connectionState ==
+                            ConnectionState.waiting &&
+                        !snapshot.hasData)
+                      const _HistoryLoading()
+                    else if (pledges.isEmpty)
+                      const _HistoryEmpty()
+                    else ...[
+                      _HistorySummary(
+                        pledgeCount: pledges.length,
+                        totalCents: totalCents,
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    for (final pledge in pledges) ...[
-                      _PledgeCard(pledge: pledge),
-                      const SizedBox(height: 12),
-                    ],
-                    const Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Text(
-                        'These are pledges only. Payments are not processed.',
-                        textAlign: TextAlign.center,
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Recent pledges',
                         style: TextStyle(
-                          color: AppTheme.mutedInk,
-                          fontSize: 12,
+                          color: AppTheme.ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      for (final pledge in pledges) ...[
+                        _PledgeCard(
+                          key: ValueKey(pledge.id),
+                          pledge: pledge,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ],
                   ],
                 );
               },
@@ -133,7 +118,7 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen> {
 
   void _reload() {
     setState(() {
-      _pledgesStream = widget.donationRepository.watchMyPledges();
+      _pledgesStream = widget.donationRepository.watchPledges();
     });
   }
 }
@@ -205,7 +190,10 @@ class _HistorySummary extends StatelessWidget {
 }
 
 class _PledgeCard extends StatelessWidget {
-  const _PledgeCard({required this.pledge});
+  const _PledgeCard({
+    required this.pledge,
+    super.key,
+  });
 
   final DonationPledge pledge;
 
@@ -249,7 +237,7 @@ class _PledgeCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                _formatCurrency(pledge.amountCents),
+                '${pledge.currency} ${_formatCurrency(pledge.amountCents)}',
                 style: const TextStyle(
                   color: AppTheme.primary,
                   fontSize: 16,
@@ -287,7 +275,7 @@ class _PledgeCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  _statusLabel(pledge.status),
+                  pledge.status == 'pledged' ? 'Pledged' : pledge.status,
                   style: const TextStyle(
                     color: AppTheme.navy,
                     fontSize: 11,
@@ -303,60 +291,101 @@ class _PledgeCard extends StatelessWidget {
   }
 }
 
-class _HistoryMessage extends StatelessWidget {
-  const _HistoryMessage({
-    required this.icon,
-    required this.title,
-    required this.message,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
+class _HistoryLoading extends StatelessWidget {
+  const _HistoryLoading();
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 42, color: AppTheme.mutedInk),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppTheme.ink,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-              ),
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 64),
+      child: Center(
+        child: CircularProgressIndicator(color: AppTheme.primary),
+      ),
+    );
+  }
+}
+
+class _HistoryEmpty extends StatelessWidget {
+  const _HistoryEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5EAF2)),
+      ),
+      child: const Column(
+        children: [
+          Icon(
+            Icons.volunteer_activism_rounded,
+            size: 36,
+            color: AppTheme.primary,
+          ),
+          SizedBox(height: 12),
+          Text(
+            'No pledges yet',
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontWeight: FontWeight.w800,
             ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppTheme.mutedInk,
-                fontSize: 13,
-                height: 1.4,
-              ),
+          ),
+          SizedBox(height: 5),
+          Text(
+            'Your saved donation pledges will appear here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppTheme.mutedInk,
+              fontSize: 13,
             ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: onAction,
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(actionLabel!),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryError extends StatelessWidget {
+  const _HistoryError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5EAF2)),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.cloud_off_rounded, color: AppTheme.mutedInk),
+          const SizedBox(height: 10),
+          const Text(
+            'Could not load donation history',
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Check your connection and try again.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppTheme.mutedInk, fontSize: 13),
+          ),
+          TextButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
+          ),
+        ],
       ),
     );
   }
@@ -365,9 +394,5 @@ class _HistoryMessage extends StatelessWidget {
 String _formatCurrency(int amountCents) {
   final dollars = formatAmount(amountCents ~/ 100);
   final cents = (amountCents % 100).toString().padLeft(2, '0');
-  return '\$$dollars.$cents';
-}
-
-String _statusLabel(String status) {
-  return status == 'pledged' ? 'Pledged' : status;
+  return '$dollars.$cents';
 }

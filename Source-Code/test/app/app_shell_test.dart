@@ -226,25 +226,24 @@ void main() {
     );
   });
 
-  testWidgets('history shows the signed-in user donation pledges', (
+  testWidgets('history lists the signed-in user donation pledges', (
     tester,
   ) async {
-    final donationRepository = _FakeDonationRepository(
-      pledges: [
+    final donationRepository = _FakeDonationRepository()
+      ..pledges.add(
         DonationPledge(
           id: 'pledge-1',
           donorName: 'Sam Neighbor',
           amountCents: 2550,
           currency: 'USD',
-          donationDate: DateTime(2026, 12, 28),
+          donationDate: DateTime(2026, 12, 20),
           projectId: 'school-kits',
           projectTitle: 'School kits for every child',
           projectOrganization: 'Bright Futures Collective',
           projectCategory: 'Education',
           status: 'pledged',
         ),
-      ],
-    );
+      );
     await _openApp(tester, donationRepository: donationRepository);
 
     await tester.tap(find.text('History'));
@@ -252,9 +251,14 @@ void main() {
 
     expect(find.text('Donation history'), findsOneWidget);
     expect(find.text('School kits for every child'), findsOneWidget);
-    expect(find.text('\$25.50'), findsOneWidget);
+    expect(find.text('USD 25.50'), findsOneWidget);
     expect(find.text('Pledged'), findsOneWidget);
-    expect(find.text('Total pledged \$25.50'), findsOneWidget);
+    expect(
+      find.text(
+        'Review the pledges you have saved. These are not processed payments.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('projects page lists available causes and filters categories', (
@@ -527,15 +531,12 @@ class _FakeProjectRepository implements ProjectRepository {
 }
 
 class _FakeDonationRepository implements DonationRepository {
-  _FakeDonationRepository({List<DonationPledge> pledges = const []})
-      : _pledges = List.of(pledges);
-
-  final List<DonationPledge> _pledges;
   _CapturedPledge? lastPledge;
+  final List<DonationPledge> pledges = [];
 
   @override
-  Stream<List<DonationPledge>> watchMyPledges() async* {
-    yield List.unmodifiable(_pledges);
+  Stream<List<DonationPledge>> watchPledges() async* {
+    yield List.unmodifiable(pledges);
   }
 
   @override
@@ -550,20 +551,6 @@ class _FakeDonationRepository implements DonationRepository {
       amountCents: amountCents,
       donationDate: donationDate,
       project: project,
-    );
-    _pledges.add(
-      DonationPledge(
-        id: 'pledge-${_pledges.length}',
-        donorName: donorName,
-        amountCents: amountCents,
-        currency: 'USD',
-        donationDate: donationDate,
-        projectId: project.id,
-        projectTitle: project.title,
-        projectOrganization: project.organization,
-        projectCategory: project.category,
-        status: 'pledged',
-      ),
     );
   }
 }

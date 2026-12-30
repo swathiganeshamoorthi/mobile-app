@@ -89,8 +89,8 @@ class _AppShellState extends State<AppShell> {
             label: 'Saved',
           ),
           NavigationDestination(
-            icon: Icon(Icons.history_rounded),
-            selectedIcon: Icon(Icons.history_rounded),
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long_rounded),
             label: 'History',
           ),
           NavigationDestination(

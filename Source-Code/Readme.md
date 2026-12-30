@@ -14,7 +14,7 @@ lib/
   core/                Shared utilities and reusable widgets
   features/
     causes/            Cause model, sample data, cause card
-    donations/         Pledge form and donation history
+    donations/         Donation pledges, Firestore history, and form
     projects/          Donation projects and admin project creation
       data/             Firebase project repository
       domain/           Project repository contract
@@ -45,7 +45,7 @@ dart pub global activate flutterfire_cli
 flutterfire configure
 flutter pub get
 firebase use --add
-firebase deploy --only firestore:rules
+firebase deploy --only firestore:rules,firestore:indexes
 flutter run
 ```
 
@@ -61,8 +61,9 @@ sign-in and account creation, and stores each user's name and phone number in
 publishes administrator-created projects in the `projects` collection, and
 restricts project creation to administrators. Donation pledges are saved in
 `donations` with the signed-in user as owner; only that user can read their
-pledges. Deploy these rules before using registration, project administration,
-or the donation form.
+pledges. The Firestore index sorts pledge history by date for the signed-in
+owner. Deploy the rules and index before using registration, project
+administration, the donation form, or donation history.
 
 Project creation requires the Firebase custom claim `admin: true`. Assign the
 claim only from a trusted server or administrator environment using the Firebase
